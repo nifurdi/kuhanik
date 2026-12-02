@@ -321,7 +321,7 @@ route();
 const REMOTE = document.documentElement.dataset.remote || '';
 const getJ = (u, ms) => Promise.race([fetch(u, { cache: 'no-store' }).then(x => x.ok ? x.json() : null), new Promise(r => setTimeout(() => r(null), ms))]).catch(() => null);
 let fresh = false;
-Promise.all(['jp.json', 'mm.json', 'ou.json'].map(async f => {
+Promise.all(['jp.json', 'mm.json', 'ou.json', 'moji.json'].map(async f => {
   let a = null, old = null;
   if (REMOTE) {
     try { old = localStorage.getItem('kn-' + f) } catch (e) {}
