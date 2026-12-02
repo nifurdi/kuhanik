@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hr" data-remote="https://raw.githubusercontent.com/nifurdi/kuhanik/main/app/src/main/assets/www/" data-rel="https://github.com/nifurdi/kuhanik/releases/latest" data-native="6">
+<html lang="hr" data-remote="https://raw.githubusercontent.com/nifurdi/kuhanik/main/app/src/main/assets/www/" data-rel="https://github.com/nifurdi/kuhanik/releases/latest" data-native="7">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -148,7 +148,7 @@ const st = { cat: 'sve', q: '', fav: false, sort: 'az', src: '' };
 const ui = { serves: null, done: new Set() };
 const $ = id => document.getElementById(id);
 const app = $('app');
-let art = null, sample = null;
+let canImg = false, art = null, sample = null;
 const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2400) };
 
 /* ---------- spremanje ---------- */
@@ -288,6 +288,7 @@ function edit(r) {
 function imp() {
   $('box').innerHTML = `<h2>Uvezi iz bilježaka</h2>
   <p class="hint" style="margin-top:-6px">Kopiraj tekst iz bilježaka (može više recepata odjednom) i zalijepi ga ovdje. ${sample ? 'Claude će ga razvrstati u naziv, kategoriju, sastojke i korake.' : 'Svaki recept odvoji praznim retkom; prvi redak je naziv.'}</p>
+  ${canImg ? '<div class="acts" style="margin:0 0 10px"><label class="btn pri">Fotografiraj recept<input id="cam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn">Fotografija iz galerije<input id="gal" type="file" accept="image/*" multiple hidden></label></div><p class="hint" id="ph" style="margin:0 0 14px">Rukom pisan ili tiskan recept iz bilo koje bilježnice – Claude ga prepiše u kuharicu. Može i više fotografija istog recepta. Ili zalijepi tekst ispod.</p>' : ''}
   <label class="f">Tekst iz bilježaka<textarea id="raw" style="min-height:220px" placeholder="Palačinke&#10;2 jaja&#10;250 g brašna&#10;…"></textarea></label>
   <div id="pv"></div>
   <div class="end"><button type="button" class="btn" id="cn">Odustani</button><button type="button" class="btn pri" id="go">Pretvori u recepte</button></div>`;
@@ -302,12 +303,34 @@ function imp() {
       } catch (e) { out = null; if (e && e.code === 'not_granted') sample = null }
     }
     if (!Array.isArray(out)) out = raw.split(/\n\s*\n/).map(b => { const l = b.split('\n').map(x => x.trim()).filter(Boolean); return { title: l[0] || 'Recept', cat: 'ostalo', time: '', serves: 0, ingredients: l.slice(1), steps: [], notes: '' } });
+    fin(out);
+  };
+  const fin = out => {
+    const go = $('go');
     const ok = new Set(CATS.map(c => c[0]));
     out = out.filter(o => o && o.title).map(o => ({ id: 'r-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now(), fav: false, title: String(o.title), cat: ok.has(o.cat) && o.cat !== 'sve' ? o.cat : 'ostalo', time: String(o.time || ''), serves: +o.serves || 0, ingredients: (o.ingredients || []).map(String), steps: (o.steps || []).map(String), notes: String(o.notes || '') }));
     $('pv').innerHTML = `<p class="f">Pronađeno recepata: ${out.length}</p>` + out.map(o => `<div class="prev"><b>${esc(o.title)}</b> <span class="hint">· ${esc(CNAME(o.cat))} · ${o.ingredients.length} sastojaka · ${o.steps.length} koraka</span></div>`).join('');
     go.disabled = false; go.textContent = 'Dodaj u kuharicu';
-    go.onclick = () => { if (!out.length) return; R.push(...out); save(out.length + ' recepata dodano'); close(); list() };
+    go.onclick = () => { if (!out.length) return; R.push(...out); save(out.length === 1 ? 'Recept dodan' : out.length + ' recepata dodano'); close(); if (out.length === 1) location.hash = out[0].id; else list() };
   };
+  const shrink = f => new Promise(res => {
+    const img = new Image(), u = URL.createObjectURL(f);
+    img.onload = () => { const k = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => res(b || f), 'image/jpeg', 0.85) };
+    img.onerror = () => { URL.revokeObjectURL(u); res(f) };
+    img.src = u;
+  });
+  const photo = async ev => {
+    const files = [...(ev.target.files || [])].slice(0, 4); ev.target.value = ''; if (!files.length) return;
+    const ph = $('ph'), go = $('go'); ph.textContent = 'Čitam fotografiju… (do pola minute)'; go.disabled = true;
+    let out = null;
+    try {
+      const images = await Promise.all(files.map(shrink));
+      out = await sample.json(`Na fotografiji (ili više fotografija) je recept iz bilježnice, knjige ili s papira – često rukom pisan, na hrvatskom. Pažljivo ga pročitaj i prepiši u JSON niz recepata (obično jedan). Svaki recept: {"title":string,"cat":jedno od ["juhe","predjela","meso","riba","prilozi","salate","tjestenina","deserti","umaci","ostalo"],"time":string ili "","serves":broj ili 0,"ingredients":[string],"steps":[string],"notes":string}. Sastojke prepiši s količinama kako pišu (npr. "60 dkg glatkog brašna"; dkg = dekagram, dcl = decilitar, kvas = kvasac). Ako je dio sastojaka posebno (npr. nadjev, krema), dodaj redak-podnaslov koji završava dvotočkom, npr. "Nadjev:". Postupak razdvoji u korake samo ako je zapisan; ništa ne izmišljaj. Napomene (npr. "OBAVEZNO snijeg na kraju") stavi u notes. Ime osobe iz naslova (npr. "teta Ivka") zadrži u naslovu. Ispravi samo očite pravopisne greške. Kolače, pite i slatko stavi u "deserti". Ako na slici nema recepta, vrati prazan niz []. Vrati samo JSON niz.`, { images, modelTier: 'default' });
+    } catch (er) { out = null; if (er && er.code === 'not_granted') { sample = null; canImg = false } }
+    if (Array.isArray(out) && out.length) { ph.textContent = 'Pročitano – provjeri i dodaj. Kasnije ga možeš urediti.'; fin(out) }
+    else { ph.textContent = 'Nisam uspio pročitati recept. Probaj oštriju fotografiju pri dobrom svjetlu ili zalijepi tekst.'; go.disabled = false }
+  };
+  if (canImg) { $('cam').onchange = photo; $('gal').onchange = photo }
 }
 
 /* ---------- dijalog i rute ---------- */
@@ -345,7 +368,7 @@ if (NATIVE && safeUrl(REL)) {
   let v = 0; try { v = +(new URLSearchParams(location.search).get('v') || sessionStorage.getItem('kn-v') || 0); sessionStorage.setItem('kn-v', v) } catch (e) {}
   if (v && v < NATIVE) { const b = document.createElement('a'); b.className = 'upd'; b.href = REL; b.target = '_blank'; b.rel = 'noopener'; b.textContent = 'Za ovu promjenu treba jednom instalirati novu aplikaciju – dodirni za preuzimanje'; document.body.insertBefore(b, app) }
 }
-(async () => { try { art = await claude.use('artifact') } catch (e) {} try { sample = await claude.use('sample') } catch (e) {} })();
+(async () => { try { art = await claude.use('artifact') } catch (e) {} try { sample = await claude.use('sample') } catch (e) {} try { canImg = !!(sample && sample.limits && (await sample.limits()).images) } catch (e) {} })();
 }
 </script>
 </body>

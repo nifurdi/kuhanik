@@ -11,11 +11,19 @@ android {
         versionCode = run as Integer
         versionName = '1.0.' + run
     }
+    signingConfigs {
+        // Uvijek isti ključ – samo tako Android dopušta instalaciju nove verzije preko stare.
+        kuhanik {
+            storeFile file('kuhanik.keystore')
+            storePassword 'kuhanik'
+            keyAlias 'kuhanik'
+            keyPassword 'kuhanik'
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false
-            // Potpisano debug ključem da se APK može odmah instalirati.
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.kuhanik
         }
     }
     buildFeatures { buildConfig true }
