@@ -140,7 +140,7 @@ const BASE = {};
 const norm = r => Object.assign({ ingredients: [], steps: [], notes: '', fav: false, time: '', serves: 0, cat: 'ostalo' }, r);
 try { const d = JSON.parse(document.getElementById('data').textContent); if (Array.isArray(d)) R = d; else { R = d.recipes || []; HIDE = d.hidden || [] } } catch (e) { R = [] }
 R = R.map(norm);
-try { const loc = localStorage.getItem('kuharica-backup'); if (loc) { const b = JSON.parse(loc); if (b.from === ORIG.length && Array.isArray(b.r)) { R = b.r.map(norm); HIDE = b.h || [] } } } catch (e) {}
+try { const loc = localStorage.getItem('kuharica-backup'); if (loc) { const b = JSON.parse(loc); if (Array.isArray(b.r)) { R = b.r.map(norm); HIDE = b.h || [] } } } catch (e) {}
 const own = () => ({ recipes: R.filter(r => BASE[r.id] !== JSON.stringify(r)), hidden: HIDE });
 const chefOk = r => !st.src || (st.src === '__moji' ? !r.src : r.src === st.src);
 const st = { cat: 'sve', q: '', fav: false, sort: 'az', src: '' };
