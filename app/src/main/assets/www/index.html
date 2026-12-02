@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hr">
+<html lang="hr" data-remote="https://raw.githubusercontent.com/nifurdi/kuhanik/main/app/src/main/assets/www/" data-rel="https://api.github.com/repos/nifurdi/kuhanik/releases/latest">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -82,6 +82,7 @@ h1{font-size:clamp(34px,6vw,52px);color:var(--red)}
 .steps li.done{color:var(--mute)}.steps li.done::before{background:var(--basil)}
 .note{margin-top:24px;padding:14px 16px;border-radius:14px;background:var(--redsoft);white-space:pre-wrap}
 .dang{color:var(--red)}
+.upd{display:block;background:var(--basil);color:#fff;text-align:center;padding:12px 16px;font-weight:800;text-decoration:none}
 select.sel{appearance:none;-webkit-appearance:none;padding-right:34px;color:var(--ink);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23c8342a' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center;max-width:100%}
 .ing .grp{font-weight:800;font-size:13px;color:var(--basil);padding:16px 0 2px;border-bottom:1px solid var(--line)}
 .ing .grp:first-child{padding-top:0}
@@ -317,14 +318,36 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') close() });
 function route() { const id = location.hash.slice(1), r = R.find(x => x.id === id); if (r) { ui.serves = null; ui.done = new Set(); show(r) } else list() }
 window.addEventListener('hashchange', route);
 route();
-Promise.all(['jp.json', 'mm.json'].map(f => fetch(f).then(x => x.ok ? x.json() : []).catch(() => []))).then(ls => {
+const REMOTE = document.documentElement.dataset.remote || '';
+const getJ = (u, ms) => Promise.race([fetch(u, { cache: 'no-store' }).then(x => x.ok ? x.json() : null), new Promise(r => setTimeout(() => r(null), ms))]).catch(() => null);
+let fresh = false;
+Promise.all(['jp.json', 'mm.json', 'ou.json'].map(async f => {
+  let a = null, old = null;
+  if (REMOTE) {
+    try { old = localStorage.getItem('kn-' + f) } catch (e) {}
+    a = await getJ(REMOTE + f, 6000);
+    if (Array.isArray(a)) { const s = JSON.stringify(a); if (old && old !== s) fresh = true; try { localStorage.setItem('kn-' + f, s) } catch (e) {} }
+    else { try { a = JSON.parse(old) } catch (e) { a = null } }
+  }
+  if (!Array.isArray(a)) a = await getJ(f, 8000);
+  return Array.isArray(a) ? a : [];
+})).then(ls => {
   const arr = [].concat(...ls.filter(Array.isArray));
   if (!Array.isArray(arr) || !arr.length) return;
   if (arr.length > 100) R = R.filter(r => !/^jp-\d{1,2}$/.test(r.id));
   const have = new Set(R.map(r => r.id)), hid = new Set(HIDE);
   for (const x of arr) { const n = norm(x); BASE[n.id] = JSON.stringify(n); if (!have.has(n.id) && !hid.has(n.id)) R.push(n) }
   const id = location.hash.slice(1); if (!id || BASE[id]) route();
+  if (fresh) toast('Kuharica je ažurirana – stigli su novi recepti');
 }).catch(() => {});
+const REL = document.documentElement.dataset.rel || '';
+if (REL) {
+  let v = 0; try { v = +(new URLSearchParams(location.search).get('v') || sessionStorage.getItem('kn-v') || 0); sessionStorage.setItem('kn-v', v) } catch (e) {}
+  getJ(REL, 8000).then(rel => {
+    const n = rel ? +String(rel.tag_name || '').split('.').pop() : 0;
+    if (v && n > v && safeUrl(rel.html_url)) { const b = document.createElement('a'); b.className = 'upd'; b.href = rel.html_url; b.target = '_blank'; b.rel = 'noopener'; b.textContent = 'Dostupna je nova verzija aplikacije (' + rel.tag_name + ') – dodirni za preuzimanje'; document.body.insertBefore(b, app) }
+  });
+}
 (async () => { try { art = await claude.use('artifact') } catch (e) {} try { sample = await claude.use('sample') } catch (e) {} })();
 }
 </script>

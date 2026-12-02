@@ -62,7 +62,7 @@ public class MainActivity extends AppCompatActivity {
 
         setContentView(web);
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl(START);
+        else web.loadUrl(START + "?v=" + BuildConfig.VERSION_CODE);
     }
 
     @Override
