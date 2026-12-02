@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KuhaNik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: topla, domaća, uredna — bakina kuharica, ali čista.
+   IDEA: kutija s receptima na kartica­ma, na stolnjaku s kockicama.
+   PICTURE: popis recepata s nacrtanim ikonama kategorija; kockasti stolnjak u zaglavlju.
+   COLOUR/TYPE: bijela, rajčica-crvena, tamni bosiljak; Young Serif + Nunito Sans.
+   LAYOUT: naslov+pretraga, traka kategorija, mreža kartica; recept kao velika kartica. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#14110f);--paper:light-dark(#fbf7f2,#1e1a17);--ink:light-dark(#1f1a17,#f3ece4);--mute:light-dark(#6b625b,#b3a89d);
+--red:light-dark(#c8342a,#ef6a5c);--redsoft:light-dark(#fbe6e3,#3a1f1c);--basil:light-dark(#2f5d3a,#8fc49b);--line:light-dark(#e9e1d8,#352f2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.cloth{height:22px;background:
+ repeating-linear-gradient(90deg,color-mix(in srgb,var(--red) 55%,transparent) 0 11px,transparent 11px 22px),
+ repeating-linear-gradient(0deg,color-mix(in srgb,var(--red) 55%,transparent) 0 11px,transparent 11px 22px),var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+header{padding:28px 0 8px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(34px,6vw,52px);color:var(--red)}
+.logo{display:flex;align-items:center;gap:12px}.logo svg{width:.9em;height:.9em;flex:none}
+.sub{color:var(--mute);margin:6px 0 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:700}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent}
+.search{margin:20px 0 4px;position:relative}
+.search input{width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);padding:0 16px 0 46px;font-size:17px}
+.search svg{position:absolute;left:15px;top:15px;color:var(--mute)}
+.cats{display:flex;gap:10px;overflow-x:auto;padding:14px 2px 16px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.cat{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;width:86px;padding:12px 6px 10px;border-radius:16px;border:1.5px solid var(--line);background:var(--bg);font-size:13px;font-weight:700}
+.cat svg{width:38px;height:38px;color:var(--basil)}
+.cat .n{font-weight:400;color:var(--mute);font-size:12px;margin-top:-4px}
+.cat[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.cat[aria-pressed=true] svg,.cat[aria-pressed=true] .n{color:#fff}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 14px;flex-wrap:wrap}
+.bar h2{font-size:24px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px;padding-bottom:60px}
+.card{position:relative;text-align:left;border:1.5px solid var(--line);border-radius:18px;background:var(--paper);padding:16px 16px 14px;display:flex;gap:14px;align-items:flex-start;transition:transform .15s}
+.card:hover{transform:translateY(-2px)}
+.card .ic{flex:none;width:52px;height:52px;border-radius:14px;background:var(--redsoft);color:var(--red);display:grid;place-items:center}
+.card .ic svg{width:32px;height:32px}
+.card h3{font-size:19px;margin-bottom:4px}
+.meta{font-size:13px;color:var(--mute);display:flex;gap:10px;flex-wrap:wrap}
+.meta span{white-space:nowrap}
+.fav{color:var(--red)}
+.empty{grid-column:1/-1;text-align:center;padding:48px 16px;color:var(--mute);border:2px dashed var(--line);border-radius:18px}
+.empty h3{color:var(--ink);font-size:24px;margin-bottom:8px}
+/* detalj recepta */
+.view{padding:22px 0 70px}
+.back{margin-left:-12px}
+.rc{background:var(--paper);border:1.5px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,40px);margin-top:10px}
+.rc .kind{display:inline-flex;align-items:center;gap:8px;color:var(--basil);font-weight:800;font-size:14px}
+.rc .kind svg{width:24px;height:24px}
+.rc h2{font-size:clamp(32px,5vw,48px);margin:8px 0 12px}
+.rbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:22px}
+.srv{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;background:var(--bg)}
+.srv button{width:44px;height:44px;border:0;background:none;font-size:20px;font-weight:800;color:var(--red)}
+.srv span{min-width:96px;text-align:center;font-weight:700;font-size:14px;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(20px,4vw,48px)}
+.cols h3{font-size:22px;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--red)}
+.ing{list-style:none;padding:0;margin:0}
+.ing label{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.ing input{width:20px;height:20px;margin-top:2px;accent-color:var(--basil);flex:none}
+.ing input:checked+span{text-decoration:line-through;color:var(--mute)}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 18px 48px;cursor:pointer}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-family:"Young Serif",serif}
+.steps li.done{color:var(--mute)}.steps li.done::before{background:var(--basil)}
+.note{margin-top:24px;padding:14px 16px;border-radius:14px;background:var(--redsoft);white-space:pre-wrap}
+.dang{color:var(--red)}
+select.sel{appearance:none;-webkit-appearance:none;padding-right:34px;color:var(--ink);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23c8342a' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center;max-width:100%}
+.ing .grp{font-weight:800;font-size:13px;color:var(--basil);padding:16px 0 2px;border-bottom:1px solid var(--line)}
+.ing .grp:first-child{padding-top:0}
+.steps li.hint{padding-left:0;cursor:default}.steps li.hint::before{display:none}
+a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--red);border-color:var(--red)}
+.note a,.hint a{color:var(--red);overflow-wrap:anywhere}
+/* dijalog */
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:9;overflow-y:auto}
+.dlg.on{display:flex}
+.box{background:var(--bg);border-radius:20px;width:min(680px,100%);padding:22px;box-shadow:0 20px 60px rgb(0 0 0/.3)}
+.box h2{font-size:28px;margin-bottom:14px}
+.f{display:block;margin-bottom:14px;font-weight:700;font-size:14px}
+.f input,.f select,.f textarea{display:block;width:100%;margin-top:6px;min-height:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);padding:10px 12px;font-size:16px;font-weight:400}
+.f textarea{min-height:130px;resize:vertical;line-height:1.5}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hint{font-weight:400;color:var(--mute);font-size:13px}
+.end{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+.toast.on{opacity:1}
+.prev{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:var(--paper)}
+.prev b{font-family:"Young Serif",serif;font-weight:400}
+.sample{font-size:13px;color:var(--mute);margin:-6px 0 14px}
+@media(max-width:700px){.cols{grid-template-columns:1fr}.row{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div class="cloth"></div>
+<main class="wrap" id="app"></main>
+<div class="dlg" id="dlg"><div class="box" id="box"></div></div>
+<div class="toast" id="toast"></div>
+<script type="application/json" id="data">{"recipes": [{"id": "r-mx5a5fp436on", "created": 1796164807864, "title": "Krem juha", "cat": "juhe", "ingredients": ["Krumpir", "Mrkva", "Kokosovo mlijeko", "Đumbur"]}, {"id": "r-mx5a5fp4mi8p", "created": 1796164807864, "title": "Pirjani luk u staklenci", "cat": "ostalo", "ingredients": ["1 luk deci ulja"], "steps": ["Pirjati luk i staviti u staklenku s malo ulja i u frižider"], "notes": "Ako je puno luka onda ide malo soli"}, {"id": "r-mx5a5fp4q6gl", "created": 1796164807864, "title": "Orli", "cat": "ostalo", "ingredients": ["2 jaja", "1 dcl pive"]}, {"id": "r-mx5a5fp4slwt", "created": 1796164807864, "title": "Zakrpa za meso", "cat": "ostalo", "ingredients": ["Zblendano meso", "vrhnje", "bjelanjak", "sol", "papar"]}, {"id": "r-mx5a5fp4vihu", "created": 1796164807864, "title": "Dezinfekcija", "cat": "ostalo", "ingredients": ["izosan tekućina", "voda"], "steps": ["Dezinfekcija sa izosan tekučinom i vodom"]}, {"id": "r-mx5a5fp4toh0", "created": 1796164807864, "title": "Pačja prsa", "cat": "meso", "time": "8 min + 2 min", "steps": ["8 min + 2 min alintek nakon što počne cvrčati (lagana vatra) i hladna tava !"]}, {"id": "r-mx5a5fp4pwhz", "created": 1796164807864, "title": "Njoki (1)", "cat": "tjestenina", "ingredients": ["40 brašnja", "60 krumpira", "2 jaja", "Maslac", "Muškatni"]}, {"id": "r-mx5a5fp4h6pm", "created": 1796164807864, "title": "Rižoto Milanese", "cat": "ostalo", "ingredients": ["200g - riža arborio", "600 - 700 ml - temeljca 1:3 (minimalno)", "1 žlica maslinovog ulja", "40g - maslaca", "40g - grana padano / parmezana origano", "60g - luka", "1 dcl vina"]}, {"id": "r-mx5a5fp4jr7r", "created": 1796164807864, "title": "Pire", "cat": "prilozi", "ingredients": ["1 kg krumpira / 1:5 mlijeka i 1:10 maslaca", "200 ml mlijeka", "100 g maslaca"]}, {"id": "r-mx5a5fp4290e", "created": 1796164807865, "title": "Batat - pire", "cat": "prilozi", "time": "35 min", "ingredients": ["batat", "maslinovo ulje", "sol", "med", "malo octa/jabučni/javor", "Wiping cream", "lovor", "češnjak", "anis 4 komadička"], "steps": ["Zapeči batat: 35 min u pećnici na 200 stupnjeva", "Blendanje s umakom, malo octa/jabučni/javor", "Kuhati umak: Wiping cream, lovor, češnjak, anis 4 komadička"], "notes": "Batat + maslinovo ulje + sol + med"}, {"id": "r-mx5a5fp5qix5", "created": 1796164807865, "title": "Batat u pećnici", "cat": "prilozi", "time": "40 min", "ingredients": ["batat", "Maslinovo", "sol", "papar", "crvena paprika", "Za umak: maslinovo, javor, soya sos, čuli, sok limuna i orasi"], "steps": ["Batat nareži izmedju štapića", "Maslinovo + sol + papar + crvena paprika", "200 stupnjeva 40 min", "Kuhati umak: maslinovo, javor, soya sos, čuli, sok limuna i orasi"], "notes": "Umak se dodaje samo poslije dok je batat pečen."}, {"id": "r-mx5a5fp59mak", "created": 1796164807865, "title": "Pastrnjak - pire", "cat": "prilozi", "ingredients": ["Pastrnjak 500g", "Wiping cream", "Mlijeko", "Voda", "Sol"], "steps": ["Kuhati dok ne omekša", "Blendanje"]}, {"id": "r-mx5a5fp56pt9", "created": 1796164807865, "title": "Buhtle", "cat": "deserti", "time": "35 min", "ingredients": ["Za kvas:", "370 ml mlijeka", "20 g kvasca", "3 žlice šećera", "Tijesto:", "700 g brašna", "3 žlice šećera", "120 g maslaca", "3 žlice jogurta", "Vanilija", "Prstohvat soli", "2 žumanjka", "Korica limuna"], "steps": ["180 st 35 min"]}, {"id": "r-mx5a5fp5h1wr", "created": 1796164807865, "title": "Butter chicken", "cat": "meso"}, {"id": "r-mx5a5fp5jjao", "created": 1796164807865, "title": "Piletina u umaku od naranče", "cat": "meso"}, {"id": "r-mx5a5fp5q9bm", "created": 1796164807865, "title": "Fatteh salata", "cat": "salate"}, {"id": "r-mx5a5fp5olua", "created": 1796164807865, "title": "Pečeni krumpir (Jamie Oliver - link)", "cat": "prilozi", "notes": "https://www.google.com/url?sa=t&source=web&rct=j&url=https://punkufer.dnevnik.hr/amp/clanak/hrana-i-pice/po-receptu-jamieja-olivera-tako-dobar-peceni-krumpir-da-vam-uz-njega-ne-treba-ni-meso---579216.html&ved=2ahUKEwjFnrvZxazlAhXEjqQKHfwDDTEQFjAHegQICBAJ&usg=AOvVaw0p5b-fAi0JlC0uUTXMRjcw&ampcf=1"}, {"id": "r-mx5a5fp56c7m", "created": 1796164807865, "title": "Index - najbolje ocijenjeni recepti svijeta (link)", "cat": "ostalo", "notes": "https://www.google.com/amp/s/www.index.hr/amp/magazin/clanak/skupili-smo-najbolje-ocijenjene-recepte-svijeta-kad-probate-reci-cete-hvala-index/2288041.aspx"}, {"id": "r-mx5a5fp51xp0", "created": 1796164807865, "title": "Wellington - sa svinjskim lungićem umjesto junećim", "cat": "meso", "time": "20-25 min", "ingredients": ["svinjski lungić (cca. 500 g)", "500 g šampinjona", "150 g ljutike", "2 režnja češnjaka", "1 svježi čili", "1 vezica timjana", "50 g maslaca", "150 g Majstor Dalmatinskog pršuta", "25 g Podravka senfa estragona", "20 ml maslinovog ulja", "sol", "Vegeta Maestro crni papar mljeveni", "500 g špinata", "5 g mljevenog Vegeta Maestro muškatnog oraščića", "500 g lisnatog tijesta", "15 g Vegeta BIO mješavine začina", "2 jaja", "50 g Podravka bijelog glatkog brašna tip 550", "streč folija"], "steps": ["Započni s pripremom mesa. Odreži glavu i rep te nožem ukloni živce. Meso potom dobro začini sa soli, Vegeta Maestro crnim paprom i Vegeta BIO mješavinom začina. Tako začinjen komad mesa zapeci sa svih strana kako bi se zatvorile pore. Važno je da tavu s maslinovim uljem prethodno dobro zagriješ kako bi meso izvana dobilo lijepu boju.", "Meso prebaci na tanjur te ga, dok je još toplo, premaži tankim slojem senfa.", "Gljive nareži na sitne komade ili ih, kao što je to učinio chef Palfi, naribaj na ribež. Poprži ih na istom onom ulju na kojem si pekla meso. Kad gljive puste svu vodu, dodaj sitno sjeckani češnjak i čili. Posoli, popapri i promiješaj pa pusti da se dinsta još nekoliko minuta dok gljive ne budu gotove.", "Na prozirnu foliju posloži pršut jedan do drugog (u jednom tankom sloju). Preko pršuta premaži smjesu s gljivama i u sredinu položi lungić. Pažljivo zarolaj meso.", "Meso prebaci na lisnato tijesto. Jajem premaži lisnato tijesto pa meso ponovno zarolaj u lisnato tijesto. Premaži jajem i s vanjske strane te tijesto po vrhu zareži nožem i posoli (sol će izvući vlagu tijekom pečenja te ćemo postići lijepu hrskavost).", "Roladu peci u prethodno zagrijanoj pećnici na 200 Celzijevih stupnjeva 20-25 minuta. Odrezak Wellington prije serviranja obavezno pusti 10-15 minuta da odmori, kako prilikom rezanja ne bi ispustilo svoje sokove.", "Kao prilog posluži sotirani špinat na maslinovom ulju uz žličicu mljevenog Vegeta Maestro muškatnog oraščića."], "notes": "https://gastro.24sata.hr/recepti/ovo-valentinovo-iznenadi-svoju-voljenu-osobu-odreskom-wellington-prema-receptu-chefa-marka-palfija-26709"}, {"id": "r-mx5a5fp5rzs4", "created": 1796164807865, "title": "Sašina kuhinja - Klipići", "cat": "ostalo", "time": "15 min", "ingredients": ["100g glatkog brašna za uzdignuti kvasac", "20g svježeg ili 7g suhog di-go kvasca", "15g šećera za uzdignuti kvasac", "3 dl mlakog mlijeka (za uzdignuti kvasac)", "550g istog brašna", "10g soli", "1 dl suncokretovog ulja", "70g mliječnog namaza", "Slani preljev za mliječne slance:", "20g istog brašna", "na vrh noža prašak za pecivo ili soda bikarbona", "5g soli", "4 velike žlice vode", "Dodatno potrebno:", "Malo mlijeka (2-3 velike žlice) za premazati slance prije dizanja", "malo ulja (oko 2 velike žlice) ulja za premazati pečene mliječne slance"], "steps": ["220°C - 15min - ventilacija"]}, {"id": "r-mx5a5fp5fd37", "created": 1796164807865, "title": "Klipići", "cat": "ostalo", "ingredients": ["600g brašna", "1 prašak za pecivo", "1 kvas", "180 ml kiselog vrhnja", "100 ml ulja", "200 ml toplog mlijeka", "1 žlica šećera", "2 žličice soli"]}, {"id": "r-mx5a5fp5sz7p", "created": 1796164807865, "title": "Klipići novi - isprobati!!!!!", "cat": "ostalo", "time": "cca 30 min", "ingredients": ["Za dizanje kvasca:", "200 ml toplog mlijeka", "1 žlica šećera", "40 g svježeg kvasca (10 g suhog)", "1 žlica soli", "70 ml ulja", "300 ml vode", "500 g brašna", "još cca 400 g brašna", "30 ml ulja", "250 g margarina/ možda bolje maslaca!!!"], "steps": ["Dodavati brašno, još cca 400 g", "Na kraju dodati još 30 ml ulja", "Dizanje, rastjeniti u pravokutnik i naribati gore maslaca.", "Zarolati, stisnuti skupa i narezati na 5 jednakih dijelova.", "Oblikovati 5 kruga i narezati, zarolati i ispeći.", "200° cca 30 min"]}, {"id": "r-mx5a5fp5g3wd", "created": 1796164807865, "title": "Klipići bez kvasca", "cat": "ostalo", "time": "20 min", "ingredients": ["1. Posuda: 370 ml mlijeka", "1 dl ulja ili 150 g maslaca", "2. Posuda: 700 g glatkog brašna", "1,5 paketić praska za pecivo (15g)", "7 g soli", "Za premaz nakon pečenja: 5g soli", "prasak za pecivo", "3 zlice vode", "15g glatko brasno"], "steps": ["Umijesaj polovicu brasna", "Dodaj pola od pola", "Dodaj ostatak", "MORA BITI LJEPLJIVO", "Dodaj 15g brasna i mjesi", "12 komada!!!", "Stavi na papir i premazi s mlijekom", "200C - 20 min", "Vrati u pecnicu na 1min!!! nakon toga namazi s uljem."]}, {"id": "r-mx5a5fp5sew0", "created": 1796164807865, "title": "Gljive", "cat": "prilozi", "ingredients": ["Maslac 80g", "Ulje 20ml", "Luk pola luka", "Gljive 450 g", "Bijelo vino 40ml", "Majčina dušica 2 g", "Peršin 11 g", "Češnjak 4 režnja", "Sol", "Papar"]}, {"id": "r-mx5a5fp5jkbz", "created": 1796164807865, "title": "Mafini - 24 kalupa", "cat": "deserti", "serves": 24, "ingredients": ["285 g brašna", "15 g kakaa (2 žlice)", "200 g šećera", "vanilin šećer", "prašak za pecivo", "4 jaja", "2,5 dl ulja", "2,5 dl mlijeka"], "notes": "24 kalupa"}, {"id": "r-mx5a5fp5n7oi", "created": 1796164807865, "title": "Kruh - pekač - bijeli", "cat": "ostalo", "ingredients": ["280 ml mlijeka", "60gr maslaca", "1,5 žličica soli (8g)", "2,5 žlice šećera (35g šečera)", "500 gr bijelog brašna", "2 žličice suhog kvasca"]}, {"id": "r-mx5a5fp5h15z", "created": 1796164807865, "title": "Kruh - pekač - kuruzni", "cat": "ostalo", "ingredients": ["800 ml vode", "1 žlica šećera (14g)", "500 gr kukuruznog brašna", "1 kvas", "1 žlica šećera (14g šečera)", "500 gr bijelog brašna", "1 žlica soli (14g)"], "steps": ["Pofuriti i ohladiti!!! (voda, šećer i kukuruzno brašno)"]}, {"id": "r-mx5a5fp5peik", "created": 1796164807865, "title": "Tortilje - domaće", "cat": "ostalo", "ingredients": ["3 cups all-purpose flour, (360g)", "1 1/2 teaspoons fine sea salt, (9g)", "1 teaspoon baking powder, (4g)", "1 cup hot water, (240ml)", "1/3 cup butter, (75g), room temperature, cut into small pieces, or use lard, olive oil, or coconut oil*"]}, {"id": "r-mx5a5fp5rsld", "created": 1796164807865, "title": "Picek v pečnici", "cat": "meso", "time": "40-50 min", "ingredients": ["origano", "češnjak u prahu", "vegeta", "crni papar", "mljevena paprika", "timijan", "luk u prahu", "krumpir i mrkva"], "steps": ["Peči 40-50 min na 170°C"], "notes": "Sve su iste količine začina!"}, {"id": "r-mx5a5fp5f1qb", "created": 1796164807865, "title": "Ljetne lazanje", "cat": "tjestenina", "ingredients": ["4 tikvice", "40 g parmezana", "60 g mozzarelle", "230 g ricotte", "mediteranska mješavina začina", "umak od rajčice", "maslinovo ulje", "3 češnja češnjaka", "kopar", "peršin", "sol", "papar"], "steps": ["200°C 20 min nauljene i zacinjene tikvice", "200°C 25 min sve zajedno"]}, {"id": "r-mx5a5fp5vz18", "created": 1796164807865, "title": "Gris", "cat": "deserti", "ingredients": ["1 l mlijeka", "10 ravnih žlica pšeničnog griza", "5 žlica šećera", "prstohvat soli", "1 žlica maslaca", "kakao za posipanje"]}, {"id": "r-mx5a5fp5fvaz", "created": 1796164807865, "title": "Žganci", "cat": "prilozi", "ingredients": ["50g palente", "250ml vode", "1 prstohvat soli", "250 ml mlijeka"]}, {"id": "r-mx5a5fp5ym01", "created": 1796164807865, "title": "Trganci", "cat": "tjestenina", "ingredients": ["250g oštrog brašna", "100ml mlake vode"], "notes": "40% vode, 3% soli"}, {"id": "r-mx5a5fp5qmsl", "created": 1796164807865, "title": "Kung pao chicken umak", "cat": "ostalo", "ingredients": ["1 žličica soli - 5g", "2 - vegete", "5 - šečera", "1 - soja sosa", "10ml - crni ocat", "voda i kukuruzno brašno"]}, {"id": "r-mx5a5fp5fq3j", "created": 1796164807865, "title": "Teryiaki umak - TOP!", "cat": "ostalo", "ingredients": ["200 ml sojinog umaka", "100 ml vode", "1 do 2 žlice jabučnog octa", "3-4 žlice smeđeg šećera (ili meda)", "1/2 žličice čilija u prahu", "1 žličica svježeg đumbira (sitno ribanog)", "1 češanj češnjaka (protisnutog)", "1 puna žličica kukuruznog škroba (gustina)"]}, {"id": "r-mx5a5fp5da7c", "created": 1796164807865, "title": "Worcestershire umak", "cat": "ostalo", "ingredients": ["2 žlice sojina umaka", "2 žlice mljevenog češnjaka", "2 žlice mljevenog đumbira", "2 žlice maslinova ulja", "2 velike nasjeckane glavice luka", "¼ šalice sitno sjeckanih inćuna", "¼ šalice paste od rajčica", "½ šalice soka od naranče", "2 klinčića", "2 žlice mljevenog crnog papra", "½ šalice meda, najbolje bagremovog", "3 šalice jabučnog octa", "1 šalica tamnog piva", "2 šalice vodetankno narezana kriška limuna i kriška limete"]}, {"id": "r-mx5a5fp5jye3", "created": 1796164807865, "title": "Njoki (2)", "cat": "tjestenina", "ingredients": ["60 dkg - krumpira", "40 dkg - brašna oštro", "2 jaja", "sol", "muškatni oraščić"]}, {"id": "r-mx5a5fp5vx2w", "created": 1796164807865, "title": "Krafne - Anika", "cat": "deserti", "ingredients": ["1 kg brašna", "4 velike žlice šećera", "8 velike žlice ulja", "4 velike žlice ruma", "6 žumanjaka i 6 bjelanjaka", "1 kvas", "1 vanilin šećer", "sol", "Mljeko po potrebi"], "steps": ["Umjesiti dosta tvrdo tijesto i na kraju dodati snijeg od 6 bjelanjaka."], "notes": "OBAVEZNO SNIJEG NA KRAJU !!!"}, {"id": "r-mx5a5fp5cer8", "created": 1796164807865, "title": "Faširanci", "cat": "meso", "ingredients": ["1/2 kg mljevenog mesa", "4 jaja", "5 žlica brašna (3 brašno 2 prezle)", "2dcl radenske", "1/2 praška za pecivo", "Vegeta, sol, biber, luk i češnjak"]}, {"id": "r-mx5a5fp509w3", "created": 1796164807865, "title": "Grisine !!!", "cat": "ostalo", "ingredients": ["brašna 250 g", "vode 120 – 150 ml", "ulja 50 ml", "suhog kvasca 1 žličica", "šećera 1 žličica", "soli 1 žličica", "jaje 1", "sjemenke sezama"]}, {"id": "r-mx5a5fp5dmd8", "created": 1796164807865, "title": "Zljevanka", "cat": "ostalo", "ingredients": ["2 jaja", "25 dkg kukuruznog brašna", "5 dkg šećera", "200 ml jogurta", "100 ml ulja", "500 ml mlijeka", "1 žličica soli", "100 ml slatkog vrhnja"]}, {"id": "r-mx5a5fp5kst4", "created": 1796164807865, "title": "Kruh Turski", "cat": "ostalo", "time": "40 min odstajati", "ingredients": ["300 ml vode", "300 ml mlijeka", "suhi kvas", "20g šećera", "850 g brašna", "8 g soli", "umak: maslac + peršin"], "steps": ["40 min odstajati", "Umak je maslac + peršin maže se na vruće!"], "notes": "Tanzhong - kruh - isprobati: https://www.index.hr/mobile/food/clanak/tangzhong-je-nesto-prejednostavno-zbog-cega-obican-kruh-postaje-pahuljasto-cudo/2458009.aspx?index_ref=naslovnica_food_m"}, {"id": "r-mx5a5fp5j7u5", "created": 1796164807865, "title": "Popečci od tikvica", "cat": "predjela", "ingredients": ["300 g TIKVICA", "250 g SVJEŽEG SIRA", "1 JAJE", "1 ŽLICA VLASCA", "120 g BRAŠNA", "10 g PERŠINA", "1 ŽLIČICA PRAŠKA ZA PECIVO", "SOL", "BILJNO ULJE"], "notes": "Uz recept zapisano: Jogurt 6x2 dcl; Kiselo vrhnje 200g 3x; Margarin 2x"}, {"id": "r-mx5a5fp570oq", "created": 1796164807865, "title": "Muffini", "cat": "deserti", "time": "cca 15 min", "ingredients": ["160 g jaja", "125 g ulja", "250 g mlijeka", "200g šećera", "400 grama glatkog brašna", "1 prašak za peciva", "5 g kuhinjske soli", "po želji dodati limunovu koricu", "za čokoladni muffin dodati 50 g sirovog kakaa"], "steps": ["Priprema je veoma jednostavna. Sve sastojke pomiješajte u jednu smjesu, napunite kalupe za muffine do dvije trećine i pecite na 185 °C dok ne dobiju zlatnu boju. Trebat će im otprilike 15 minuta."], "notes": "22/24"}, {"id": "r-mx5a5fp5twr4", "created": 1796164807865, "title": "Tart", "cat": "ostalo", "time": "30 min", "ingredients": ["200 brašna", "100 maslaca", "1/2 žličice soli", "1/2 dcl voda"], "steps": ["200 °C 30min"]}, {"id": "r-mx5a5fp5xhht", "created": 1796164807865, "title": "Palačinke", "cat": "deserti", "ingredients": ["3 jaja", "300 brašna", "300 mlijeka", "300 vode", "pola žličice soli", "žlica šećera"]}, {"id": "r-mx5a5fp5cprz", "created": 1796164807865, "title": "Germ knedle", "cat": "deserti", "time": "15-17 min kuhanje", "serves": 16, "ingredients": ["Tijesto za okruglice:", "4 žlice šećera - 4 tbsp sugar", "22g kvasca - 22g yeast", "240ml toplog mlijeka - 240 ml warm milk", "500g brašna - 500g flour", "1 žličice soli - 1 tsp salt", "2 jaje - 2 egg", "1 žličica ekstrakta od vanilije - 1 tsp vanilla extract", "Korica od pola limuna - Peel of half lemon", "60g maslaca - 60g butter", "Punjenje:", "Đem od višanja ili šljiva - Cherry or plum jam", "Umak od vanilije - Vanilla sauce:", "2 jaja - 2 eggs", "1 žlica gustina - 1 tbsp cornstrach", "2 žlice šećera - 2 tbsp sugar", "2 žličice ekstrakta od vanilije - 2 tsp vanilla extract", "300 ml mlijeka - 300 ml milk"], "steps": ["Okruglice se naprave prema receptu i sa ovom količinom dobije se 16 okruglica, ako želite manje prepolovite recept.", "Kada zadnju okruglicu napravite prve koje ste napravile su se malo digle i te stavite kuhati na paru i tako redom kako ste ih radili.", "Okruglice kuhajte oko 15 do 17 minuta, kad su kuhane provjerite sa čačkalicom stavite na tanjur prelijte sa vrućom kremom i posipajte sa makom i to sve vruće. Dobar tek"]}, {"id": "r-mx5a5fp5q3gp", "created": 1796164807865, "title": "Majina pizza", "cat": "ostalo", "ingredients": ["Dizanje kvasa: 1 dcl mlijeka", "1 kvas", "500 g brašna", "malo soli - 12.5 g", "mlaka voda - cca 500ml", "margarin za pleh"], "steps": ["Ostaviš da se digne (mlijeko i kvas)", "Dodaš dignuti kvas", "Dodaješ mlaku vodu - cca 500ml", "Miješaš kuhačom !", "Smjesa mora biti mekana/mljackava.", "Namažeš obilno pleh margarinom i izliješ nutra smjesu, ostaviš da odstoji 30min."]}, {"id": "r-mx5a5fp5vnr0", "created": 1796164807865, "title": "Piletina s mlincima", "cat": "meso", "time": "30 - 40 minuta", "ingredients": ["500 gr. mlinaca", "500 gr. pilećeg filea", "50 ml. ulja", "360 gr. kiselo vrhnje", "400 ml. Vrhnje za kuhanje", "vegeta", "biber", "150 gr. ribane gaude", "1 l. pileće juhe od kocke"], "steps": ["200 c. 30 - 40 minuta"]}, {"id": "r-mx5a5fp5rl23", "created": 1796164807865, "title": "Gulaš iz pećnice", "cat": "meso", "time": "1.5h", "ingredients": ["1 kg junetine", "4 glavice luka", "3 mrkve", "250 ml pasirane rajčice", "250 ml vode", "1 žlica ulja", "mljevena crvena paprika", "sjeckani peršin", "Vegeta", "sol", "papar"], "steps": ["200°C - 1.5h"]}, {"id": "r-mx5a5fp5dgqz", "created": 1796164807865, "title": "Mac & cheese", "cat": "tjestenina", "ingredients": ["500 g kuhane tjestenine", "85 g maslaca", "85 g brašna", "1 l mlijeka", "⅕ žličice mljevenog muškatnog oraščića", "85 g Brie sira s trostrukim vrhnjem", "85 g naribanog Reggiano Parmesana", "85 g Gruyère sira", "85 g Cheddara", "22–45 ml ulja od bijelog tartufa, po želji", "1½ žlica maslaca", "sol i papar po ukusu", "oko 90 ml svježih krušnih mrvica, pomiješanih s malo Reggiana, sušenim rajčicama i peršinom"]}], "hidden": []}</script>
+<script>
+{
+const ORIG = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const CATS = [
+ ['sve','Sve','<path d="M6 7c4-2 8-2 12 0v26c-4-2-8-2-12 0zM18 7c4-2 8-2 12 0v26c-4-2-8-2-12 0z"/>'],
+ ['juhe','Juhe i variva','<path d="M4 17h28c0 8-6 13-14 13S4 25 4 17zM10 30h16"/><path d="M13 12c-1-2 1-3 0-6M18 12c-1-2 1-3 0-6M23 12c-1-2 1-3 0-6"/>'],
+ ['predjela','Predjela','<path d="M4 24h28M7 24a11 11 0 0 1 22 0M18 13v-3M15 10h6"/><path d="M6 28h24"/>'],
+ ['meso','Meso','<path d="M22 6c5 0 8 4 8 8 0 6-6 9-11 9l-6 6"/><path d="M22 6c-5 0-9 4-9 9 0 2 0 4-2 6"/><circle cx="9" cy="29" r="3"/><circle cx="6" cy="25" r="2.5"/>'],
+ ['riba','Riba','<path d="M4 18c5-7 14-9 22-2l6-5v14l-6-5c-8 7-17 5-22-2z"/><circle cx="11" cy="17" r="1.3"/>'],
+ ['prilozi','Prilozi','<ellipse cx="18" cy="19" rx="13" ry="9"/><circle cx="12" cy="17" r="1"/><circle cx="20" cy="22" r="1"/><circle cx="23" cy="15" r="1"/>'],
+ ['salate','Salate','<path d="M18 31C8 27 6 17 10 6c6 4 10 10 8 25zM18 31c10-4 12-14 8-25-6 4-10 10-8 25z"/>'],
+ ['tjestenina','Tjestenina','<path d="M4 20h28c-1 6-6 10-14 10S5 26 4 20z"/><path d="M9 20c0-6 4-4 5-9M15 20c0-5 4-6 4-12M22 20c0-4 3-4 4-8"/>'],
+ ['deserti','Deserti i kolači','<path d="M5 30h26V19H5zM5 23c4 2 9 2 13 0s9-2 13 0M18 19v-4"/><path d="M18 9c-2 2 0 4 0 6 0-2 2-4 0-6z"/>'],
+ ['umaci','Umaci i dodaci','<path d="M7 14h18l-2 15a3 3 0 0 1-3 2.6h-8A3 3 0 0 1 9 29zM10 14V9h12v5M14 9V5h4v4"/><path d="M25 18c3 0 5 1.5 5 4s-2 4-5 4"/>'],
+ ['ostalo','Ostalo','<path d="M12 4v10c0 3-2 4-2 7v11M16 4v8M8 4v8M8 12h8M25 4c-3 2-4 8-1 12v16"/>']];
+const OST = CATS[CATS.length - 1];
+const ICON = k => { const c = CATS.find(c => c[0] === k) || OST; return '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + c[2] + '</svg>'; };
+const CNAME = k => (CATS.find(c => c[0] === k) || OST)[1];
+const safeUrl = u => /^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : '';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const linkify = s => esc(s).replace(/https:\/\/[^\s<]+/g, u => '<a href="' + u + '" target="_blank" rel="noopener">' + (u.length > 48 ? u.slice(0, 45) + '…' : u) + '</a>');
+let R = [], HIDE = [];
+const BASE = {};
+const norm = r => Object.assign({ ingredients: [], steps: [], notes: '', fav: false, time: '', serves: 0, cat: 'ostalo' }, r);
+try { const d = JSON.parse(document.getElementById('data').textContent); if (Array.isArray(d)) R = d; else { R = d.recipes || []; HIDE = d.hidden || [] } } catch (e) { R = [] }
+R = R.map(norm);
+try { const loc = localStorage.getItem('kuharica-backup'); if (loc) { const b = JSON.parse(loc); if (b.from === ORIG.length && Array.isArray(b.r)) { R = b.r.map(norm); HIDE = b.h || [] } } } catch (e) {}
+const own = () => ({ recipes: R.filter(r => BASE[r.id] !== JSON.stringify(r)), hidden: HIDE });
+const chefOk = r => !st.src || (st.src === '__moji' ? !r.src : r.src === st.src);
+const st = { cat: 'sve', q: '', fav: false, sort: 'az', src: '' };
+const ui = { serves: null, done: new Set() };
+const $ = id => document.getElementById(id);
+const app = $('app');
+let art = null, sample = null;
+const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2400) };
+
+/* ---------- spremanje ---------- */
+let saveT = null;
+function save(msg) {
+  clearTimeout(saveT);
+  saveT = setTimeout(async () => {
+    const json = JSON.stringify(own()).replace(/</g, '\\u003c');
+    let tpl = ORIG;
+    try { const t = await fetch('index.html', { cache: 'no-store' }).then(x => x.ok ? x.text() : ''); if (/^<!doctype html/i.test(t.trim()) && t.includes('id="data"')) tpl = t } catch (e) {}
+    const html = tpl.replace(/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/, (m, a, b) => a + '\n' + json + '\n' + b);
+    if (art) {
+      try { await art.publish({ 'index.html': html }); if (msg) toast(msg); return }
+      catch (e) { if (e && e.code === 'conflict') { toast('Netko je u međuvremenu promijenio kuharicu – osvježeno'); return } }
+    }
+    try { localStorage.setItem('kuharica-backup', JSON.stringify({ from: ORIG.length, r: own().recipes, h: HIDE })); toast((msg || 'Spremljeno') + ' (samo na ovom uređaju)') } catch (e) { toast('Spremanje nije uspjelo') }
+  }, 400);
+}
+
+/* ---------- skaliranje količina ---------- */
+const FR = { '½': .5, '¼': .25, '¾': .75, '⅓': 1 / 3, '⅔': 2 / 3 };
+function scale(line, f) {
+  if (f === 1) return esc(line);
+  const m = line.match(/^\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?|[½¼¾⅓⅔])(\s*-\s*(\d+(?:[.,]\d+)?))?/);
+  if (!m) return esc(line);
+  const val = s => { s = s.trim(); if (FR[s]) return FR[s]; if (/\s/.test(s)) { const [a, b] = s.split(/\s+/); return +a + val(b) } if (s.includes('/')) { const [a, b] = s.split('/'); return a / b } return parseFloat(s.replace(',', '.')) };
+  const fmt = n => { n = Math.round(n * 100) / 100; const w = Math.floor(n), r = n - w; const map = [[.25, '¼'], [.5, '½'], [.75, '¾'], [1 / 3, '⅓'], [2 / 3, '⅔']]; for (const [v, s] of map) if (Math.abs(r - v) < .04) return (w ? w + ' ' : '') + s; return String(n).replace('.', ',') };
+  let out = fmt(val(m[1]) * f); if (m[3]) out += '–' + fmt(val(m[3]) * f);
+  return '<b>' + esc(out) + '</b>' + esc(line.slice(m[0].length));
+}
+
+/* ---------- popis ---------- */
+function list() {
+  const q = st.q.trim().toLowerCase();
+  let rs = R.filter(r => (st.cat === 'sve' || r.cat === st.cat) && (!st.fav || r.fav) && chefOk(r) && (!q || (r.title + ' ' + (r.src || '') + ' ' + r.ingredients.join(' ')).toLowerCase().includes(q)));
+  const srcs = [...new Set(R.map(r => r.src).filter(Boolean))];
+  rs.sort(st.sort === 'az' ? (a, b) => a.title.localeCompare(b.title, 'hr') : (a, b) => (b.created || 0) - (a.created || 0));
+  const cnt = k => R.filter(r => chefOk(r) && (k === 'sve' || r.cat === k)).length;
+  const hasSample = R.some(r => r.sample);
+  app.innerHTML = `
+  <header>
+    <div class="top">
+      <div><h1 class="logo"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16h26v9a7 7 0 0 1-7 7H12a7 7 0 0 1-7-7z"/><path d="M2 18h3M31 18h3M10 16c0-3 3.5-5 8-5s8 2 8 5M18 11V8"/><path d="M13 6c-1-1.5 1-2.5 0-4M23 6c-1-1.5 1-2.5 0-4"/></svg>KuhaNik</h1><p class="sub">${R.length} ${R.length % 10 === 1 && R.length % 100 !== 11 ? 'recept' : 'recepata'} · ${R.filter(r => r.fav).length} omiljenih</p></div>
+      <div class="acts"><button class="btn" id="imp">Uvezi iz bilježaka</button><button class="btn pri" id="add">+ Novi recept</button></div>
+    </div>
+    <div class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/></svg>
+      <input id="q" type="search" placeholder="Traži recept ili sastojak…" value="${esc(st.q)}" aria-label="Pretraga"></div>
+  </header>
+  <nav class="cats" aria-label="Kategorije">${CATS.map(c => `<button class="cat" data-cat="${c[0]}" aria-pressed="${st.cat === c[0]}">${ICON(c[0])}${esc(c[1])}<span class="n">${cnt(c[0])}</span></button>`).join('')}</nav>
+  <div class="bar"><h2>${esc(CNAME(st.cat))}</h2>
+    <div class="acts"><select id="chef" class="chip sel" aria-label="Kuhar"><option value="">Svi kuhari</option><option value="__moji"${st.src === '__moji' ? ' selected' : ''}>Moji recepti</option>${srcs.map(s => `<option value="${esc(s)}"${st.src === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select><button class="chip" id="fav" aria-pressed="${st.fav}">♥ Omiljeni</button><button class="chip" id="sort">${st.sort === 'az' ? 'A–Ž' : 'Najnoviji'}</button></div></div>
+  ${hasSample ? '<p class="sample">Tri recepta označena kao primjer možeš obrisati kad uneseš svoje.</p>' : ''}
+  <section class="grid">${rs.length ? rs.map(r => `
+    <button class="card" data-id="${esc(r.id)}"><span class="ic">${ICON(r.cat)}</span><span>
+      <h3>${esc(r.title)}</h3>
+      <span class="meta">${r.fav ? '<span class="fav">♥</span>' : ''}<span>${esc(CNAME(r.cat))}</span>${r.time ? `<span>⏱ ${esc(r.time)}</span>` : ''}${r.src ? `<span>${esc(r.src)}</span>` : ''}${r.sample ? '<span>primjer</span>' : ''}</span>
+    </span></button>`).join('') : `<div class="empty"><h3>${R.length ? 'Nema recepata' : 'Kuharica je prazna'}</h3><p>${R.length ? 'Pokušaj drugu kategoriju ili pojam.' : 'Zalijepi tekst iz bilježaka ili dodaj prvi recept.'}</p></div>`}</section>`;
+  const qi = $('q');
+  qi.oninput = () => { st.q = qi.value; const p = qi.selectionStart; list(); const n = $('q'); n.focus(); n.setSelectionRange(p, p) };
+  app.querySelectorAll('.cat').forEach(b => b.onclick = () => { st.cat = b.dataset.cat; list() });
+  app.querySelectorAll('.card').forEach(b => b.onclick = () => { location.hash = b.dataset.id });
+  $('fav').onclick = () => { st.fav = !st.fav; list() };
+  $('sort').onclick = () => { st.sort = st.sort === 'az' ? 'new' : 'az'; list() };
+  $('chef').onchange = e => { st.src = e.target.value; list() };
+  $('add').onclick = () => edit(null);
+  $('imp').onclick = imp;
+  const sel = app.querySelector('.cat[aria-pressed=true]'); if (sel && sel.scrollIntoView && st.cat !== 'sve') sel.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+}
+
+/* ---------- recept ---------- */
+function show(r) {
+  const base = r.serves || 0, sv = ui.serves || base, f = base ? sv / base : 1;
+  app.innerHTML = `<div class="view">
+    <button class="btn ghost back" id="bk">← Svi recepti</button>
+    <article class="rc">
+      <span class="kind">${ICON(r.cat)}${esc(CNAME(r.cat))}${r.src ? ' · ' + esc(r.src) : ''}</span>
+      <h2>${esc(r.title)}</h2>
+      <div class="rbar">
+        ${base ? `<span class="srv"><button id="sm" aria-label="Manje porcija">−</button><span>${sv} ${sv === 1 ? 'porcija' : sv < 5 ? 'porcije' : 'porcija'}</span><button id="sp" aria-label="Više porcija">+</button></span>` : ''}
+        ${r.time ? `<span class="chip" style="display:inline-flex;align-items:center">⏱ ${esc(r.time)}</span>` : ''}
+        <button class="chip" id="fv" aria-pressed="${!!r.fav}">${r.fav ? '♥ Omiljeni' : '♡ Dodaj u omiljene'}</button>
+        <button class="chip" id="ed">Uredi</button>
+        <button class="chip" id="cp">Kopiraj</button>
+        <button class="chip dang" id="dl">Obriši</button>
+        ${safeUrl(r.link) ? `<a class="chip" href="${esc(r.link)}" target="_blank" rel="noopener">Izvorni recept ↗</a>` : ''}
+      </div>
+      <div class="cols">
+        <section><h3>Sastojci</h3><ul class="ing">${r.ingredients.map((x, i) => /:\s*$/.test(x) ? `<li class="grp">${esc(x.replace(/:\s*$/, ''))}</li>` : `<li><label><input type="checkbox" data-i="${i}"><span>${scale(x, f)}</span></label></li>`).join('') || '<li class="hint">Nema unesenih sastojaka.</li>'}</ul></section>
+        <section><h3>Priprema</h3><ol class="steps">${r.steps.map((x, i) => `<li data-s="${i}" class="${ui.done.has(i) ? 'done' : ''}">${esc(x)}</li>`).join('') || (safeUrl(r.link) ? `<li class="hint">Postupak pripreme nalazi se na <a href="${esc(r.link)}" target="_blank" rel="noopener">izvornoj stranici ↗</a></li>` : '<li class="hint">Nema unesenih koraka.</li>')}</ol>
+        ${r.notes ? `<div class="note"><b>Napomena:</b> ${linkify(r.notes)}</div>` : ''}</section>
+      </div>
+    </article></div>`;
+  window.scrollTo(0, 0);
+  $('bk').onclick = () => { history.replaceState(null, '', location.pathname); route() };
+  if (base) { $('sm').onclick = () => { ui.serves = Math.max(1, sv - 1); show(r) }; $('sp').onclick = () => { ui.serves = sv + 1; show(r) } }
+  $('fv').onclick = () => { r.fav = !r.fav; save(r.fav ? 'Dodano u omiljene' : 'Uklonjeno iz omiljenih'); show(r) };
+  $('ed').onclick = () => edit(r);
+  $('dl').onclick = () => { const b = $('dl'); if (b.dataset.sure) del(r); else { b.dataset.sure = 1; b.textContent = 'Sigurno obrisati?'; b.style.background = 'var(--red)'; b.style.color = '#fff' } };
+  $('cp').onclick = async () => { const t = r.title + '\n\nSastojci:\n' + r.ingredients.map(x => '- ' + x).join('\n') + '\n\nPriprema:\n' + r.steps.map((x, i) => (i + 1) + '. ' + x).join('\n') + (r.notes ? '\n\n' + r.notes : ''); try { await navigator.clipboard.writeText(t); toast('Recept kopiran') } catch (e) { toast('Kopiranje nije dopušteno') } };
+  app.querySelectorAll('.steps li[data-s]').forEach(li => li.onclick = () => { const i = +li.dataset.s; ui.done.has(i) ? ui.done.delete(i) : ui.done.add(i); li.classList.toggle('done') });
+}
+
+function del(r) { R = R.filter(x => x !== r); if (BASE[r.id] && !HIDE.includes(r.id)) HIDE.push(r.id); save('Recept obrisan'); history.replaceState(null, '', location.pathname); route() }
+
+/* ---------- uređivanje ---------- */
+function edit(r) {
+  const n = !r; r = r || { title: '', cat: st.cat === 'sve' ? 'meso' : st.cat, time: '', serves: 4, ingredients: [], steps: [], notes: '' };
+  $('box').innerHTML = `<h2>${n ? 'Novi recept' : 'Uredi recept'}</h2>
+  <form id="fm">
+    <label class="f">Naziv<input name="title" required value="${esc(r.title)}"></label>
+    <div class="row">
+      <label class="f">Kategorija<select name="cat">${CATS.slice(1).map(c => `<option value="${c[0]}"${c[0] === r.cat ? ' selected' : ''}>${esc(c[1])}</option>`).join('')}</select></label>
+      <label class="f">Vrijeme<input name="time" placeholder="npr. 45 min" value="${esc(r.time)}"></label>
+      <label class="f">Porcija<input name="serves" type="number" min="0" inputmode="numeric" value="${r.serves || ''}"></label>
+    </div>
+    <label class="f">Kuhar / izvor <span class="hint">— prazno za vlastiti recept</span><input name="src" list="srcl" value="${esc(r.src || '')}"><datalist id="srcl">${[...new Set(R.map(x => x.src).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join('')}</datalist></label>
+    <label class="f">Poveznica na izvorni recept<input name="link" type="url" inputmode="url" placeholder="https://…" value="${esc(r.link || '')}"></label>
+    <label class="f">Sastojci <span class="hint">— jedan po retku</span><textarea name="ing">${esc(r.ingredients.join('\n'))}</textarea></label>
+    <label class="f">Priprema <span class="hint">— jedan korak po retku</span><textarea name="steps">${esc(r.steps.join('\n'))}</textarea></label>
+    <label class="f">Napomena<textarea name="notes" style="min-height:70px">${esc(r.notes)}</textarea></label>
+    <div class="end">${n ? '' : '<button type="button" class="btn ghost dang" id="del">Obriši</button>'}<button type="button" class="btn" id="cn">Odustani</button><button class="btn pri">Spremi</button></div>
+  </form>`;
+  open();
+  $('cn').onclick = close;
+  if (!n) $('del').onclick = () => { const b = $('del'); if (b.dataset.sure) { close(); del(r) } else { b.dataset.sure = 1; b.textContent = 'Sigurno obrisati?' } };
+  $('fm').onsubmit = e => {
+    e.preventDefault(); const d = new FormData(e.target), lines = s => String(s).split('\n').map(x => x.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').trim()).filter(Boolean);
+    Object.assign(r, { title: d.get('title').trim(), cat: d.get('cat'), time: d.get('time').trim(), serves: +d.get('serves') || 0, ingredients: lines(d.get('ing')), steps: lines(d.get('steps')), notes: d.get('notes').trim(), link: safeUrl(d.get('link').trim()) });
+    const sv = String(d.get('src') || '').trim(); if (sv) r.src = sv; else delete r.src;
+    delete r.sample;
+    if (n) { r.id = 'r-' + Date.now().toString(36); r.created = Date.now(); r.fav = false; R.push(r) }
+    save('Recept spremljen'); close(); ui.serves = null; location.hash === '#' + r.id ? show(r) : (location.hash = r.id);
+  };
+}
+
+/* ---------- uvoz iz bilježaka ---------- */
+function imp() {
+  $('box').innerHTML = `<h2>Uvezi iz bilježaka</h2>
+  <p class="hint" style="margin-top:-6px">Kopiraj tekst iz bilježaka (može više recepata odjednom) i zalijepi ga ovdje. ${sample ? 'Claude će ga razvrstati u naziv, kategoriju, sastojke i korake.' : 'Svaki recept odvoji praznim retkom; prvi redak je naziv.'}</p>
+  <label class="f">Tekst iz bilježaka<textarea id="raw" style="min-height:220px" placeholder="Palačinke&#10;2 jaja&#10;250 g brašna&#10;…"></textarea></label>
+  <div id="pv"></div>
+  <div class="end"><button type="button" class="btn" id="cn">Odustani</button><button type="button" class="btn pri" id="go">Pretvori u recepte</button></div>`;
+  open(); $('cn').onclick = close;
+  $('go').onclick = async () => {
+    const raw = $('raw').value.trim(); if (!raw) return;
+    const go = $('go'); go.disabled = true; go.textContent = 'Obrađujem…';
+    let out = null;
+    if (sample) {
+      try {
+        out = await sample.json(`Ovo je tekst iz bilježaka s receptima (hrvatski). Pretvori ga u JSON niz recepata. Svaki recept: {"title":string,"cat":jedno od ["juhe","predjela","meso","riba","prilozi","salate","tjestenina","deserti","umaci","ostalo"],"time":string ili "","serves":broj ili 0,"ingredients":[string],"steps":[string],"notes":string}. Zadrži izvorni tekst i količine, samo ga razdvoji; ne izmišljaj ništa što ne piše. Kolače, torte i slatko stavi u "deserti"; umake, preljeve i namaze u "umaci". Vrati samo JSON niz.\n\nTEKST:\n${raw}`, { modelTier: 'default' });
+      } catch (e) { out = null; if (e && e.code === 'not_granted') sample = null }
+    }
+    if (!Array.isArray(out)) out = raw.split(/\n\s*\n/).map(b => { const l = b.split('\n').map(x => x.trim()).filter(Boolean); return { title: l[0] || 'Recept', cat: 'ostalo', time: '', serves: 0, ingredients: l.slice(1), steps: [], notes: '' } });
+    const ok = new Set(CATS.map(c => c[0]));
+    out = out.filter(o => o && o.title).map(o => ({ id: 'r-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now(), fav: false, title: String(o.title), cat: ok.has(o.cat) && o.cat !== 'sve' ? o.cat : 'ostalo', time: String(o.time || ''), serves: +o.serves || 0, ingredients: (o.ingredients || []).map(String), steps: (o.steps || []).map(String), notes: String(o.notes || '') }));
+    $('pv').innerHTML = `<p class="f">Pronađeno recepata: ${out.length}</p>` + out.map(o => `<div class="prev"><b>${esc(o.title)}</b> <span class="hint">· ${esc(CNAME(o.cat))} · ${o.ingredients.length} sastojaka · ${o.steps.length} koraka</span></div>`).join('');
+    go.disabled = false; go.textContent = 'Dodaj u kuharicu';
+    go.onclick = () => { if (!out.length) return; R.push(...out); save(out.length + ' recepata dodano'); close(); list() };
+  };
+}
+
+/* ---------- dijalog i rute ---------- */
+function open() { $('dlg').classList.add('on'); document.body.style.overflow = 'hidden'; setTimeout(() => { const f = $('box').querySelector('input,textarea'); f && f.focus() }, 30) }
+function close() { $('dlg').classList.remove('on'); document.body.style.overflow = '' }
+$('dlg').onclick = e => { if (e.target.id === 'dlg') close() };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') close() });
+function route() { const id = location.hash.slice(1), r = R.find(x => x.id === id); if (r) { ui.serves = null; ui.done = new Set(); show(r) } else list() }
+window.addEventListener('hashchange', route);
+route();
+Promise.all(['jp.json', 'mm.json'].map(f => fetch(f).then(x => x.ok ? x.json() : []).catch(() => []))).then(ls => {
+  const arr = [].concat(...ls.filter(Array.isArray));
+  if (!Array.isArray(arr) || !arr.length) return;
+  if (arr.length > 100) R = R.filter(r => !/^jp-\d{1,2}$/.test(r.id));
+  const have = new Set(R.map(r => r.id)), hid = new Set(HIDE);
+  for (const x of arr) { const n = norm(x); BASE[n.id] = JSON.stringify(n); if (!have.has(n.id) && !hid.has(n.id)) R.push(n) }
+  const id = location.hash.slice(1); if (!id || BASE[id]) route();
+}).catch(() => {});
+(async () => { try { art = await claude.use('artifact') } catch (e) {} try { sample = await claude.use('sample') } catch (e) {} })();
+}
+</script>
+</body>
+</html>
