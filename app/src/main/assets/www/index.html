@@ -148,7 +148,7 @@ const st = { cat: 'sve', q: '', fav: false, sort: 'az', src: '' };
 const ui = { serves: null, done: new Set() };
 const $ = id => document.getElementById(id);
 const app = $('app');
-let canImg = false, art = null, sample = null;
+let canImg = !!window.KN, art = null, sample = null;
 const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2400) };
 
 /* ---------- spremanje ---------- */
@@ -192,7 +192,7 @@ function list() {
   <header>
     <div class="top">
       <div><h1 class="logo"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16h26v9a7 7 0 0 1-7 7H12a7 7 0 0 1-7-7z"/><path d="M2 18h3M31 18h3M10 16c0-3 3.5-5 8-5s8 2 8 5M18 11V8"/><path d="M13 6c-1-1.5 1-2.5 0-4M23 6c-1-1.5 1-2.5 0-4"/></svg>KuhaNik</h1><p class="sub">${R.length} ${R.length % 10 === 1 && R.length % 100 !== 11 ? 'recept' : 'recepata'} · ${R.filter(r => r.fav).length} omiljenih</p></div>
-      <div class="acts"><button class="btn" id="imp">Uvezi iz bilježaka</button><button class="btn pri" id="add">+ Novi recept</button></div>
+      <div class="acts">${canImg ? '<label class="btn pri">Fotografiraj recept<input id="snap" type="file" accept="image/*" capture="environment" hidden></label>' : ''}<button class="btn" id="imp">Uvezi iz bilježaka</button><button class="btn pri" id="add">+ Novi recept</button></div>
     </div>
     <div class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/></svg>
       <input id="q" type="search" placeholder="Traži recept ili sastojak…" value="${esc(st.q)}" aria-label="Pretraga"></div>
@@ -215,6 +215,7 @@ function list() {
   $('chef').onchange = e => { st.src = e.target.value; list() };
   $('add').onclick = () => edit(null);
   $('imp').onclick = imp;
+  if (canImg) $('snap').onchange = snap;
   const sel = app.querySelector('.cat[aria-pressed=true]'); if (sel && sel.scrollIntoView && st.cat !== 'sve') sel.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
 
@@ -284,11 +285,65 @@ function edit(r) {
   };
 }
 
+/* ---------- recept iz fotografije ---------- */
+const PROMPT_IMG = `Na fotografiji (ili više fotografija) je recept iz bilježnice, knjige ili s papira – često rukom pisan, na hrvatskom. Pažljivo ga pročitaj i prepiši u JSON niz recepata (obično jedan). Svaki recept: {"title":string,"cat":jedno od ["juhe","predjela","meso","riba","prilozi","salate","tjestenina","deserti","umaci","ostalo"],"time":string ili "","serves":broj ili 0,"ingredients":[string],"steps":[string],"notes":string}. Sastojke prepiši s količinama kako pišu (npr. "60 dkg glatkog brašna"; dkg = dekagram, dcl = decilitar, kvas = kvasac). Ako je dio sastojaka posebno (npr. nadjev, krema), dodaj redak-podnaslov koji završava dvotočkom, npr. "Nadjev:". Postupak razdvoji u korake samo ako je zapisan; ništa ne izmišljaj. Napomene (npr. "OBAVEZNO snijeg na kraju") stavi u notes. Ime osobe iz naslova (npr. "teta Ivka") zadrži u naslovu. Ispravi samo očite pravopisne greške. Kolače, pite i slatko stavi u "deserti". Ako na slici nema recepta, vrati prazan niz []. Vrati samo JSON niz.`;
+const shrink = f => new Promise(res => {
+  const img = new Image(), u = URL.createObjectURL(f);
+  img.onload = () => { const k = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => res(b || f), 'image/jpeg', 0.85) };
+  img.onerror = () => { URL.revokeObjectURL(u); res(f) };
+  img.src = u;
+});
+const b64 = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result)); fr.onerror = () => r(''); fr.readAsDataURL(blob) });
+const apiKey = () => { try { return localStorage.getItem('kn-key') || '' } catch (e) { return '' } };
+const jsonArr = t => { t = String(t || ''); const a = t.indexOf('['), b = t.lastIndexOf(']'); if (a < 0 || b < a) return null; try { return JSON.parse(t.slice(a, b + 1)) } catch (e) { return null } };
+const guessCat = s => {
+  const t = String(s).toLowerCase();
+  const m = [['deserti', /kola[čc]|tort|\bpit[aeu]\b|krafn|keks|pala[čc]in|krem[šs]nit|[šs]trudl|muf+in|maf+in|biskvit|kuglof|buhtl|knedl/], ['juhe', /juh|variv|[čc]orb|gula[šs]/], ['riba', /\brib|osli[ćc]|bakalar|lign|kozic|losos|[šs]kamp|hobotnic|\bsip/], ['tjestenina', /tjesten|[šs]pageti|njok|lazanj|ri[žz]ot|makaron|penne/], ['salate', /salat/], ['umaci', /umak|preljev|majonez/], ['meso', /\bmes|pilet|pile[ćc]|svinj|junet|telet|odrezak|[šs]nicl|kobasic|fa[šs]iran|[ćc]evap|puret/], ['prilozi', /krumpir|pire|\bri[žz]a|povr[ćc]/]];
+  for (const [c, r] of m) if (r.test(t)) return c;
+  return 'ostalo';
+};
+const fromText = t => {
+  const L = String(t || '').split('\n').map(x => x.replace(/^[-–•*]\s*/, '').trim()).filter(x => x.length > 1);
+  if (!L.length) return [];
+  const ing = [], steps = [];
+  for (const l of L.slice(1)) (l.length > 45 && !/^\d/.test(l) && !/\d\s*(g|dkg|kg|dcl|dl|ml|l|žlic|žličic|kom|šalic)/i.test(l) ? steps : ing).push(l);
+  const title = L[0].replace(/\s+/g, ' '), c = guessCat(title);
+  return [{ title, cat: c !== 'ostalo' ? c : guessCat(L.join(' ')), ingredients: ing, steps, notes: 'Pročitano s fotografije na mobitelu – provjeri i ispravi ako treba.' }];
+};
+const ocr = dataUrl => new Promise(res => { const id = 'o' + Date.now() + Math.random().toString(36).slice(2, 6); (window.__knOcr = window.__knOcr || {})[id] = res; setTimeout(() => res(null), 60000); try { KN.ocr(id, dataUrl) } catch (e) { res(null) } });
+window.knOcrDone = (id, text) => { const f = window.__knOcr && window.__knOcr[id]; if (f) { delete window.__knOcr[id]; f(text) } };
+async function readPhotos(files) {
+  const images = await Promise.all(files.slice(0, 4).map(shrink));
+  if (sample) { try { const a = await sample.json(PROMPT_IMG, { images, modelTier: 'default' }); if (Array.isArray(a)) return a } catch (e) { if (e && e.code === 'not_granted') sample = null } }
+  const key = apiKey();
+  if (key) {
+    try {
+      const data = await Promise.all(images.map(b64));
+      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 4000, messages: [{ role: 'user', content: [...data.map(d => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d.split(',')[1] } })), { type: 'text', text: PROMPT_IMG }] }] }) });
+      if (r.ok) { const j = await r.json(); const a = jsonArr((j.content || []).map(c => c.text || '').join('')); if (Array.isArray(a)) return a }
+      else if (r.status === 401) toast('Claude API ključ nije ispravan – čitam na mobitelu');
+    } catch (e) {}
+  }
+  if (window.KN && KN.ocr) { const texts = []; for (const im of images) { const t = await ocr(await b64(im)); if (t) texts.push(t) } if (texts.length) return fromText(texts.join('\n')) }
+  return null;
+}
+const toRec = o => ({ id: 'r-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), created: Date.now(), fav: false, title: String(o.title), cat: CATS.some(c => c[0] === o.cat && c[0] !== 'sve') ? o.cat : 'ostalo', time: String(o.time || ''), serves: +o.serves || 0, ingredients: (o.ingredients || []).map(String), steps: (o.steps || []).map(String), notes: String(o.notes || '') });
+async function snap(ev) {
+  const files = [...(ev.target.files || [])]; ev.target.value = ''; if (!files.length) return;
+  $('box').innerHTML = '<h2>Čitam recept…</h2><p class="hint">Pretvaram fotografiju u recept i spremam ga u kuharicu. Može potrajati do pola minute.</p>'; open();
+  const out = await readPhotos(files);
+  close();
+  const rs = Array.isArray(out) ? out.filter(o => o && o.title).map(toRec) : [];
+  if (!rs.length) { toast('Nisam uspio pročitati recept – probaj oštriju fotografiju pri dobrom svjetlu'); return }
+  R.push(...rs); save(rs.length === 1 ? 'Recept dodan – provjeri ga' : rs.length + ' recepata dodano'); location.hash = rs[0].id;
+}
+
 /* ---------- uvoz iz bilježaka ---------- */
 function imp() {
   $('box').innerHTML = `<h2>Uvezi iz bilježaka</h2>
   <p class="hint" style="margin-top:-6px">Kopiraj tekst iz bilježaka (može više recepata odjednom) i zalijepi ga ovdje. ${sample ? 'Claude će ga razvrstati u naziv, kategoriju, sastojke i korake.' : 'Svaki recept odvoji praznim retkom; prvi redak je naziv.'}</p>
-  ${canImg ? '<div class="acts" style="margin:0 0 10px"><label class="btn pri">Fotografiraj recept<input id="cam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn">Fotografija iz galerije<input id="gal" type="file" accept="image/*" multiple hidden></label></div><p class="hint" id="ph" style="margin:0 0 14px">Rukom pisan ili tiskan recept iz bilo koje bilježnice – Claude ga prepiše u kuharicu. Može i više fotografija istog recepta. Ili zalijepi tekst ispod.</p>' : ''}
+  ${canImg ? '<div class="acts" style="margin:0 0 10px"><label class="btn pri">Fotografiraj recept<input id="cam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn">Fotografija iz galerije<input id="gal" type="file" accept="image/*" multiple hidden></label></div><p class="hint" id="ph" style="margin:0 0 14px">Rukom pisan ili tiskan recept iz bilo koje bilježnice prepiše se u kuharicu. Može i više fotografija istog recepta. Ili zalijepi tekst ispod.</p>' : ''}
+  ${window.KN ? '<details style="margin:0 0 14px"><summary class="hint" style="cursor:pointer">Bolje čitanje rukopisa – Claude API ključ</summary><label class="f" style="margin-top:8px">API ključ (sk-ant-…)<input id="key" type="password" autocomplete="off"></label><button type="button" class="btn" id="keys">Spremi ključ</button><p class="hint">Bez ključa aplikacija čita tekst sama na mobitelu: tiskano dobro, rukopis slabije. S ključem čita Claude. Ključ ostaje samo na ovom mobitelu.</p></details>' : ''}
   <label class="f">Tekst iz bilježaka<textarea id="raw" style="min-height:220px" placeholder="Palačinke&#10;2 jaja&#10;250 g brašna&#10;…"></textarea></label>
   <div id="pv"></div>
   <div class="end"><button type="button" class="btn" id="cn">Odustani</button><button type="button" class="btn pri" id="go">Pretvori u recepte</button></div>`;
@@ -313,24 +368,15 @@ function imp() {
     go.disabled = false; go.textContent = 'Dodaj u kuharicu';
     go.onclick = () => { if (!out.length) return; R.push(...out); save(out.length === 1 ? 'Recept dodan' : out.length + ' recepata dodano'); close(); if (out.length === 1) location.hash = out[0].id; else list() };
   };
-  const shrink = f => new Promise(res => {
-    const img = new Image(), u = URL.createObjectURL(f);
-    img.onload = () => { const k = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => res(b || f), 'image/jpeg', 0.85) };
-    img.onerror = () => { URL.revokeObjectURL(u); res(f) };
-    img.src = u;
-  });
   const photo = async ev => {
-    const files = [...(ev.target.files || [])].slice(0, 4); ev.target.value = ''; if (!files.length) return;
+    const files = [...(ev.target.files || [])]; ev.target.value = ''; if (!files.length) return;
     const ph = $('ph'), go = $('go'); ph.textContent = 'Čitam fotografiju… (do pola minute)'; go.disabled = true;
-    let out = null;
-    try {
-      const images = await Promise.all(files.map(shrink));
-      out = await sample.json(`Na fotografiji (ili više fotografija) je recept iz bilježnice, knjige ili s papira – često rukom pisan, na hrvatskom. Pažljivo ga pročitaj i prepiši u JSON niz recepata (obično jedan). Svaki recept: {"title":string,"cat":jedno od ["juhe","predjela","meso","riba","prilozi","salate","tjestenina","deserti","umaci","ostalo"],"time":string ili "","serves":broj ili 0,"ingredients":[string],"steps":[string],"notes":string}. Sastojke prepiši s količinama kako pišu (npr. "60 dkg glatkog brašna"; dkg = dekagram, dcl = decilitar, kvas = kvasac). Ako je dio sastojaka posebno (npr. nadjev, krema), dodaj redak-podnaslov koji završava dvotočkom, npr. "Nadjev:". Postupak razdvoji u korake samo ako je zapisan; ništa ne izmišljaj. Napomene (npr. "OBAVEZNO snijeg na kraju") stavi u notes. Ime osobe iz naslova (npr. "teta Ivka") zadrži u naslovu. Ispravi samo očite pravopisne greške. Kolače, pite i slatko stavi u "deserti". Ako na slici nema recepta, vrati prazan niz []. Vrati samo JSON niz.`, { images, modelTier: 'default' });
-    } catch (er) { out = null; if (er && er.code === 'not_granted') { sample = null; canImg = false } }
+    const out = await readPhotos(files);
     if (Array.isArray(out) && out.length) { ph.textContent = 'Pročitano – provjeri i dodaj. Kasnije ga možeš urediti.'; fin(out) }
     else { ph.textContent = 'Nisam uspio pročitati recept. Probaj oštriju fotografiju pri dobrom svjetlu ili zalijepi tekst.'; go.disabled = false }
   };
   if (canImg) { $('cam').onchange = photo; $('gal').onchange = photo }
+  if (window.KN) { $('key').value = apiKey(); $('keys').onclick = () => { try { localStorage.setItem('kn-key', $('key').value.trim()) } catch (e) {} toast($('key').value.trim() ? 'Ključ spremljen' : 'Ključ obrisan') } }
 }
 
 /* ---------- dijalog i rute ---------- */
@@ -368,7 +414,7 @@ if (NATIVE && safeUrl(REL)) {
   let v = 0; try { v = +(new URLSearchParams(location.search).get('v') || sessionStorage.getItem('kn-v') || 0); sessionStorage.setItem('kn-v', v) } catch (e) {}
   if (v && v < NATIVE) { const b = document.createElement('a'); b.className = 'upd'; b.href = REL; b.target = '_blank'; b.rel = 'noopener'; b.textContent = 'Za ovu promjenu treba jednom instalirati novu aplikaciju – dodirni za preuzimanje'; document.body.insertBefore(b, app) }
 }
-(async () => { try { art = await claude.use('artifact') } catch (e) {} try { sample = await claude.use('sample') } catch (e) {} try { canImg = !!(sample && sample.limits && (await sample.limits()).images) } catch (e) {} })();
+(async () => { try { art = await claude.use('artifact') } catch (e) {} try { sample = await claude.use('sample') } catch (e) {} try { if (!canImg && sample && sample.limits && (await sample.limits()).images) { canImg = true; if (!location.hash) list() } } catch (e) {} })();
 }
 </script>
 </body>

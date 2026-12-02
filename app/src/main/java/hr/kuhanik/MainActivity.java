@@ -2,7 +2,11 @@ package hr.kuhanik;
 
 import android.content.Intent;
 import android.net.Uri;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
 import android.provider.MediaStore;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -28,6 +32,15 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.FileProvider;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.webkit.WebViewAssetLoader;
+
+import com.google.android.gms.tasks.Tasks;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+
+import org.json.JSONObject;
 
 public class MainActivity extends AppCompatActivity {
     private static final String HOST = "appassets.androidplatform.net";
@@ -132,10 +145,37 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        web.addJavascriptInterface(new Bridge(), "KN");
         setContentView(web);
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START + "?v=" + BuildConfig.VERSION_CODE);
         Updater.check(this);
+    }
+
+    /** Most prema stranici: čitanje teksta s fotografije recepta. */
+    private class Bridge {
+        @JavascriptInterface
+        public void ocr(String id, String dataUrl) {
+            new Thread(() -> {
+                String best = null;
+                try {
+                    byte[] bytes = Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT);
+                    Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                    TextRecognizer rec = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+                    // Probaj i okrenuto, za fotografije bilježnice snimljene postrance.
+                    for (int rot : new int[] { 0, 90, 270 }) {
+                        Text t = Tasks.await(rec.process(InputImage.fromBitmap(bmp, rot)));
+                        String txt = t.getText();
+                        if (best == null || txt.length() > best.length()) best = txt;
+                        if (rot == 0 && txt.replaceAll("\\s", "").length() > 80) break;
+                    }
+                    rec.close();
+                } catch (Exception ignored) { }
+                final String out = best == null || best.trim().isEmpty() ? null : best;
+                runOnUiThread(() -> web.evaluateJavascript("window.knOcrDone && window.knOcrDone(" + JSONObject.quote(id) + ","
+                    + (out == null ? "null" : JSONObject.quote(out)) + ")", null));
+            }).start();
+        }
     }
 
     /** Najnovija stranica s interneta; bez interneta zadnja spremljena, a ako je nema, ona iz aplikacije. */
