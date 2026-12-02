@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hr" data-remote="https://raw.githubusercontent.com/nifurdi/kuhanik/main/app/src/main/assets/www/" data-rel="https://api.github.com/repos/nifurdi/kuhanik/releases/latest">
+<html lang="hr" data-remote="https://raw.githubusercontent.com/nifurdi/kuhanik/main/app/src/main/assets/www/" data-rel="https://github.com/nifurdi/kuhanik/releases/latest" data-native="6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -340,13 +340,10 @@ Promise.all(['jp.json', 'mm.json', 'ou.json', 'moji.json'].map(async f => {
   const id = location.hash.slice(1); if (!id || BASE[id]) route();
   if (fresh) toast('Kuharica je ažurirana – stigli su novi recepti');
 }).catch(() => {});
-const REL = document.documentElement.dataset.rel || '';
-if (REL) {
+const NATIVE = +(document.documentElement.dataset.native || 0), REL = document.documentElement.dataset.rel || '';
+if (NATIVE && safeUrl(REL)) {
   let v = 0; try { v = +(new URLSearchParams(location.search).get('v') || sessionStorage.getItem('kn-v') || 0); sessionStorage.setItem('kn-v', v) } catch (e) {}
-  getJ(REL, 8000).then(rel => {
-    const n = rel ? +String(rel.tag_name || '').split('.').pop() : 0;
-    if (v && n > v && safeUrl(rel.html_url)) { const b = document.createElement('a'); b.className = 'upd'; b.href = rel.html_url; b.target = '_blank'; b.rel = 'noopener'; b.textContent = 'Dostupna je nova verzija aplikacije (' + rel.tag_name + ') – dodirni za preuzimanje'; document.body.insertBefore(b, app) }
-  });
+  if (v && v < NATIVE) { const b = document.createElement('a'); b.className = 'upd'; b.href = REL; b.target = '_blank'; b.rel = 'noopener'; b.textContent = 'Za ovu promjenu treba jednom instalirati novu aplikaciju – dodirni za preuzimanje'; document.body.insertBefore(b, app) }
 }
 (async () => { try { art = await claude.use('artifact') } catch (e) {} try { sample = await claude.use('sample') } catch (e) {} })();
 }
