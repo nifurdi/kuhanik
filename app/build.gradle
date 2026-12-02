@@ -10,6 +10,7 @@ android {
         def run = System.getenv('GITHUB_RUN_NUMBER') ?: '1'
         versionCode = run as Integer
         versionName = '1.0.' + run
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }
     signingConfigs {
         // Uvijek isti ključ – samo tako Android dopušta instalaciju nove verzije preko stare.
