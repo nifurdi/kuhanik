@@ -148,6 +148,7 @@ const st = { cat: 'sve', q: '', fav: false, sort: 'az', src: '' };
 const ui = { serves: null, done: new Set() };
 const $ = id => document.getElementById(id);
 const app = $('app');
+const REMOTE_APP = !!document.documentElement.dataset.remote;
 let canImg = !!window.KN, art = null, sample = null;
 const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2400) };
 
@@ -192,7 +193,7 @@ function list() {
   <header>
     <div class="top">
       <div><h1 class="logo"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16h26v9a7 7 0 0 1-7 7H12a7 7 0 0 1-7-7z"/><path d="M2 18h3M31 18h3M10 16c0-3 3.5-5 8-5s8 2 8 5M18 11V8"/><path d="M13 6c-1-1.5 1-2.5 0-4M23 6c-1-1.5 1-2.5 0-4"/></svg>KuhaNik</h1><p class="sub">${R.length} ${R.length % 10 === 1 && R.length % 100 !== 11 ? 'recept' : 'recepata'} · ${R.filter(r => r.fav).length} omiljenih</p></div>
-      <div class="acts">${canImg ? '<label class="btn pri">Fotografiraj recept<input id="snap" type="file" accept="image/*" capture="environment" hidden></label>' : ''}<button class="btn" id="imp">Uvezi iz bilježaka</button><button class="btn pri" id="add">+ Novi recept</button></div>
+      <div class="acts">${canImg ? '<label class="btn pri">Fotografiraj recept<input id="snap" type="file" accept="image/*" capture="environment" hidden></label>' : (REMOTE_APP ? '<button class="btn pri" id="snapold">Fotografiraj recept</button>' : '')}<button class="btn" id="imp">Uvezi iz bilježaka</button><button class="btn pri" id="add">+ Novi recept</button></div>
     </div>
     <div class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/></svg>
       <input id="q" type="search" placeholder="Traži recept ili sastojak…" value="${esc(st.q)}" aria-label="Pretraga"></div>
@@ -216,6 +217,7 @@ function list() {
   $('add').onclick = () => edit(null);
   $('imp').onclick = imp;
   if (canImg) $('snap').onchange = snap;
+  else if (REMOTE_APP) $('snapold').onclick = () => { $('box').innerHTML = '<h2>Treba nova verzija</h2><p>Fotografiranje recepta radi od verzije 1.0.9. Ovu verziju aplikacije treba zamijeniti – samo ovaj put:</p><ol><li>Obriši KuhaNik s mobitela (dugi pritisak na ikonu → Deinstaliraj).</li><li>Preuzmi i instaliraj najnoviji KuhaNik.apk.</li></ol><p class="hint">Nakon toga aplikacija nove verzije nudi sama.</p><div class="end"><button type="button" class="btn" id="cn">Zatvori</button><a class="btn pri" style="display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/nifurdi/kuhanik/releases/latest" target="_blank" rel="noopener">Preuzmi novu verziju</a></div>'; open(); $('cn').onclick = close };
   const sel = app.querySelector('.cat[aria-pressed=true]'); if (sel && sel.scrollIntoView && st.cat !== 'sve') sel.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
 
