@@ -105,6 +105,11 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none;color:var(--r
 .prev{border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0;background:var(--paper)}
 .prev b{font-family:"Young Serif",serif;font-weight:400}
 .sample{font-size:13px;color:var(--mute);margin:-6px 0 14px}
+.calc{width:100%;border-collapse:collapse;margin-top:12px}
+.calc th,.calc td{text-align:left;padding:10px 4px;border-bottom:1px dashed var(--line)}
+.calc th:last-child,.calc td:last-child{text-align:right}
+.calc tfoot th{border-bottom:0;border-top:2px solid var(--red)}
+.pin{width:90px;min-height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);padding:6px 10px;font-size:16px}
 @media(max-width:700px){.cols{grid-template-columns:1fr}.row{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
@@ -193,7 +198,7 @@ function list() {
   <header>
     <div class="top">
       <div><h1 class="logo"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16h26v9a7 7 0 0 1-7 7H12a7 7 0 0 1-7-7z"/><path d="M2 18h3M31 18h3M10 16c0-3 3.5-5 8-5s8 2 8 5M18 11V8"/><path d="M13 6c-1-1.5 1-2.5 0-4M23 6c-1-1.5 1-2.5 0-4"/></svg>KuhaNik</h1><p class="sub">${R.length} ${R.length % 10 === 1 && R.length % 100 !== 11 ? 'recept' : 'recepata'} · ${R.filter(r => r.fav).length} omiljenih</p></div>
-      <div class="acts">${canImg ? '<label class="btn pri">Fotografiraj recept<input id="snap" type="file" accept="image/*" capture="environment" hidden></label>' : (REMOTE_APP ? '<button class="btn pri" id="snapold">Fotografiraj recept</button>' : '')}<button class="btn" id="imp">Uvezi iz bilježaka</button><button class="btn pri" id="add">+ Novi recept</button></div>
+      <div class="acts">${canImg ? '<label class="btn pri">Fotografiraj recept<input id="snap" type="file" accept="image/*" capture="environment" hidden></label>' : (REMOTE_APP ? '<button class="btn pri" id="snapold">Fotografiraj recept</button>' : '')}<button class="btn" id="kalk">Kalkulator</button><button class="btn" id="imp">Uvezi iz bilježaka</button><button class="btn pri" id="add">+ Novi recept</button></div>
     </div>
     <div class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/></svg>
       <input id="q" type="search" placeholder="Traži recept ili sastojak…" value="${esc(st.q)}" aria-label="Pretraga"></div>
@@ -216,6 +221,7 @@ function list() {
   $('chef').onchange = e => { st.src = e.target.value; list() };
   $('add').onclick = () => edit(null);
   $('imp').onclick = imp;
+  $('kalk').onclick = () => { location.hash = 'kalkulator' };
   if (canImg) $('snap').onchange = snap;
   else if (REMOTE_APP) $('snapold').onclick = () => { $('box').innerHTML = '<h2>Treba nova verzija</h2><p>Fotografiranje recepta radi od verzije 1.0.9. Ovu verziju aplikacije treba zamijeniti – samo ovaj put:</p><ol><li>Obriši KuhaNik s mobitela (dugi pritisak na ikonu → Deinstaliraj).</li><li>Preuzmi i instaliraj najnoviji KuhaNik.apk.</li></ol><p class="hint">Nakon toga aplikacija nove verzije nudi sama.</p><div class="end"><button type="button" class="btn" id="cn">Zatvori</button><a class="btn pri" style="display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/nifurdi/kuhanik/releases/latest" target="_blank" rel="noopener">Preuzmi novu verziju</a></div>'; open(); $('cn').onclick = close };
   const sel = app.querySelector('.cat[aria-pressed=true]'); if (sel && sel.scrollIntoView && st.cat !== 'sve') sel.scrollIntoView({ inline: 'nearest', block: 'nearest' });
@@ -381,12 +387,56 @@ function imp() {
   if (window.KN) { $('key').value = apiKey(); $('keys').onclick = () => { try { localStorage.setItem('kn-key', $('key').value.trim()) } catch (e) {} toast($('key').value.trim() ? 'Ključ spremljen' : 'Ključ obrisan') } }
 }
 
+/* ---------- kalkulator začina ---------- */
+const SPICES = [['Sol', 1], ['Crni papar', 0.2], ['Slatka paprika', 0.5], ['Češnjak u prahu', 0.3], ['Origano', 0.2], ['Ljuta paprika', 0.1]];
+const calcSt = { val: 1, unit: 'kg', bone: false, bonePct: 20, pct: SPICES.map(s => s[1]) };
+const numIn = s => { const v = parseFloat(String(s).replace(',', '.')); return isFinite(v) && v > 0 ? v : 0 };
+const numOut = (n, d = 1) => n.toLocaleString('hr-HR', { maximumFractionDigits: d });
+const calcMeat = () => { const g = calcSt.val * (calcSt.unit === 'kg' ? 1000 : 1); return calcSt.bone ? g * (1 - Math.min(calcSt.bonePct, 100) / 100) : g };
+function calcPaint() {
+  const g = calcMeat();
+  let sum = 0, pctSum = 0;
+  calcSt.pct.forEach((p, i) => { const x = g * p / 100; sum += x; pctSum += p; const td = document.querySelector('[data-g="' + i + '"]'); if (td) td.innerHTML = '<b>' + numOut(x) + ' g</b>' });
+  const mg = $('cmg'); if (mg) mg.textContent = numOut(g) + ' g';
+  const tg = $('ctg'); if (tg) tg.innerHTML = '<b>' + numOut(sum) + ' g</b>';
+  const tp = $('ctp'); if (tp) tp.textContent = numOut(pctSum, 2) + ' %';
+}
+function calc() {
+  app.innerHTML = `<div class="view">
+    <button class="btn ghost back" id="bk">← Svi recepti</button>
+    <article class="rc">
+      <span class="kind">Kalkulator</span>
+      <h2>Začini po količini mesa</h2>
+      <p class="sub">Svaki začin je zadan kao postotak mase mesa (meso = 100 %), kao u kuharskim i pekarskim omjerima.</p>
+      <div class="rbar">
+        <label class="f" style="margin:0;width:150px">Masa mesa<input id="cq" type="text" inputmode="decimal" value="${String(calcSt.val).replace('.', ',')}"></label>
+        <label class="f" style="margin:0;width:100px">Jedinica<select id="cu" class="sel"><option value="kg"${calcSt.unit === 'kg' ? ' selected' : ''}>kg</option><option value="g"${calcSt.unit === 'g' ? ' selected' : ''}>g</option></select></label>
+        <label class="f" style="margin:0;width:150px">Meso<select id="cb" class="sel"><option value="0"${!calcSt.bone ? ' selected' : ''}>bez kosti</option><option value="1"${calcSt.bone ? ' selected' : ''}>s kosti</option></select></label>
+        ${calcSt.bone ? `<label class="f" style="margin:0;width:130px">Udio kosti (%)<input id="cbp" type="text" inputmode="decimal" value="${String(calcSt.bonePct).replace('.', ',')}"></label>` : ''}
+      </div>
+      <p class="hint">Meso za računanje: <b id="cmg"></b>${calcSt.bone ? ' (bez kosti)' : ''}</p>
+      <table class="calc">
+        <thead><tr><th>Začin</th><th>% mase mesa</th><th>Za ovo meso</th></tr></thead>
+        <tbody>${SPICES.map((s, i) => `<tr><td>${esc(s[0])}</td><td><input class="pin" type="text" inputmode="decimal" data-p="${i}" value="${String(calcSt.pct[i]).replace('.', ',')}"> %</td><td data-g="${i}"></td></tr>`).join('')}</tbody>
+        <tfoot><tr><th>Ukupno začina</th><th id="ctp"></th><th id="ctg"></th></tr></tfoot>
+      </table>
+      <p class="hint">Polazne vrijednosti: sol oko 1 % mase mesa. Kod mesa s kosti postotak se računa samo na meso bez kosti. Postotke promijeni prema ukusu.</p>
+    </article></div>`;
+  $('bk').onclick = () => { history.replaceState(null, '', location.pathname); route() };
+  $('cq').oninput = e => { calcSt.val = numIn(e.target.value); calcPaint() };
+  $('cu').onchange = e => { calcSt.unit = e.target.value; calcPaint() };
+  $('cb').onchange = e => { calcSt.bone = e.target.value === '1'; calc() };
+  if ($('cbp')) $('cbp').oninput = e => { calcSt.bonePct = Math.min(numIn(e.target.value), 100); calcPaint() };
+  app.querySelectorAll('.pin').forEach(inp => inp.oninput = e => { calcSt.pct[+inp.dataset.p] = numIn(e.target.value); calcPaint() });
+  calcPaint();
+}
+
 /* ---------- dijalog i rute ---------- */
 function open() { $('dlg').classList.add('on'); document.body.style.overflow = 'hidden'; setTimeout(() => { const f = $('box').querySelector('input,textarea'); f && f.focus() }, 30) }
 function close() { $('dlg').classList.remove('on'); document.body.style.overflow = '' }
 $('dlg').onclick = e => { if (e.target.id === 'dlg') close() };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') close() });
-function route() { const id = location.hash.slice(1), r = R.find(x => x.id === id); if (r) { ui.serves = null; ui.done = new Set(); show(r) } else list() }
+function route() { if (location.hash === '#kalkulator') return calc(); const id = location.hash.slice(1), r = R.find(x => x.id === id); if (r) { ui.serves = null; ui.done = new Set(); show(r) } else list() }
 window.addEventListener('hashchange', route);
 route();
 const REMOTE = document.documentElement.dataset.remote || '';
