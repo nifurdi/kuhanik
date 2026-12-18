@@ -34,11 +34,14 @@ jobs:
           name: KuhaNik-apk
           path: KuhaNik.apk
 
+      - name: Broj verzije
+        run: echo "VER=$(tr -d '[:space:]' < VERSION)" >> $GITHUB_ENV
+
       - name: Objavi za preuzimanje
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: KuhaNik 1.0.${{ github.run_number }}
+          tag_name: v${{ env.VER }}.${{ github.run_number }}
+          name: KuhaNik ${{ env.VER }}
           body: Preuzmi KuhaNik.apk na mobitel i otvori ga za instalaciju.
           files: KuhaNik.apk
           make_latest: true

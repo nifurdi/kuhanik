@@ -9,7 +9,7 @@ android {
         targetSdk 34
         def run = System.getenv('GITHUB_RUN_NUMBER') ?: '1'
         versionCode = run as Integer
-        versionName = '1.0.' + run
+        versionName = rootProject.file('VERSION').text.trim()
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }
     signingConfigs {

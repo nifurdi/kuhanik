@@ -148,7 +148,7 @@ public class MainActivity extends AppCompatActivity {
         web.addJavascriptInterface(new Bridge(), "KN");
         setContentView(web);
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl(START + "?v=" + BuildConfig.VERSION_CODE);
+        else web.loadUrl(START + "?v=" + BuildConfig.VERSION_CODE + "&vn=" + Uri.encode(BuildConfig.VERSION_NAME));
         Updater.check(this);
     }
 

@@ -82,6 +82,14 @@ h1{font-size:clamp(34px,6vw,52px);color:var(--red)}
 .steps li.done{color:var(--mute)}.steps li.done::before{background:var(--basil)}
 .note{margin-top:24px;padding:14px 16px;border-radius:14px;background:var(--redsoft);white-space:pre-wrap}
 .dang{color:var(--red)}
+.tcats{padding:4px 2px 18px}.tcats .chip{flex:none;white-space:nowrap}
+.tsec{margin-top:22px}.tsec h3{font-size:22px;margin-bottom:2px}.tsec>.hint{margin:0 0 8px}
+.trows{list-style:none;margin:0;padding:0}
+.trows li{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px dashed var(--line)}
+.tbar{width:8px;height:100%;min-height:34px;border-radius:4px}
+.tl{display:flex;flex-direction:column;gap:2px}.tl small{color:var(--mute);font-size:13px}.tl small.tw{color:var(--red);font-weight:700}
+.tv{font-family:"Young Serif",Georgia,serif;font-size:22px;white-space:nowrap;text-align:right}
+.tips{margin:6px 0 0;padding-left:20px}.tips li{margin-bottom:8px}
 .upd{display:block;background:var(--basil);color:#fff;text-align:center;padding:12px 16px;font-weight:800;text-decoration:none}
 select.sel{appearance:none;-webkit-appearance:none;padding-right:34px;color:var(--ink);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23c8342a' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center;max-width:100%}
 .ing .grp{font-weight:800;font-size:13px;color:var(--basil);padding:16px 0 2px;border-bottom:1px solid var(--line)}
@@ -154,6 +162,7 @@ const ui = { serves: null, done: new Set() };
 const $ = id => document.getElementById(id);
 const app = $('app');
 const REMOTE_APP = !!document.documentElement.dataset.remote;
+let VN = ''; try { VN = new URLSearchParams(location.search).get('vn') || sessionStorage.getItem('kn-vn') || ''; if (VN) sessionStorage.setItem('kn-vn', VN) } catch (e) {}
 let canImg = !!window.KN, art = null, sample = null;
 const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2400) };
 
@@ -197,8 +206,8 @@ function list() {
   app.innerHTML = `
   <header>
     <div class="top">
-      <div><h1 class="logo"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16h26v9a7 7 0 0 1-7 7H12a7 7 0 0 1-7-7z"/><path d="M2 18h3M31 18h3M10 16c0-3 3.5-5 8-5s8 2 8 5M18 11V8"/><path d="M13 6c-1-1.5 1-2.5 0-4M23 6c-1-1.5 1-2.5 0-4"/></svg>KuhaNik</h1><p class="sub">${R.length} ${R.length % 10 === 1 && R.length % 100 !== 11 ? 'recept' : 'recepata'} · ${R.filter(r => r.fav).length} omiljenih</p></div>
-      <div class="acts">${canImg ? '<label class="btn pri">Fotografiraj recept<input id="snap" type="file" accept="image/*" capture="environment" hidden></label>' : (REMOTE_APP ? '<button class="btn pri" id="snapold">Fotografiraj recept</button>' : '')}<button class="btn" id="kalk">Kalkulator</button><button class="btn" id="imp">Uvezi iz bilježaka</button><button class="btn pri" id="add">+ Novi recept</button></div>
+      <div><h1 class="logo"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16h26v9a7 7 0 0 1-7 7H12a7 7 0 0 1-7-7z"/><path d="M2 18h3M31 18h3M10 16c0-3 3.5-5 8-5s8 2 8 5M18 11V8"/><path d="M13 6c-1-1.5 1-2.5 0-4M23 6c-1-1.5 1-2.5 0-4"/></svg>KuhaNik</h1><p class="sub">${R.length} ${R.length % 10 === 1 && R.length % 100 !== 11 ? 'recept' : 'recepata'} · ${R.filter(r => r.fav).length} omiljenih${VN ? ' · verzija ' + esc(VN) : ''}</p></div>
+      <div class="acts">${canImg ? '<label class="btn pri">Fotografiraj recept<input id="snap" type="file" accept="image/*" capture="environment" hidden></label>' : (REMOTE_APP ? '<button class="btn pri" id="snapold">Fotografiraj recept</button>' : '')}<button class="btn" id="kalk">Kalkulator</button><button class="btn" id="temp">Temperature mesa</button><button class="btn" id="imp">Uvezi iz bilježaka</button><button class="btn pri" id="add">+ Novi recept</button></div>
     </div>
     <div class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/></svg>
       <input id="q" type="search" placeholder="Traži recept ili sastojak…" value="${esc(st.q)}" aria-label="Pretraga"></div>
@@ -222,6 +231,7 @@ function list() {
   $('add').onclick = () => edit(null);
   $('imp').onclick = imp;
   $('kalk').onclick = () => { location.hash = 'kalkulator' };
+  $('temp').onclick = () => { location.hash = 'temperature' };
   if (canImg) $('snap').onchange = snap;
   else if (REMOTE_APP) $('snapold').onclick = () => { $('box').innerHTML = '<h2>Treba nova verzija</h2><p>Fotografiranje recepta radi od verzije 1.0.9. Ovu verziju aplikacije treba zamijeniti – samo ovaj put:</p><ol><li>Obriši KuhaNik s mobitela (dugi pritisak na ikonu → Deinstaliraj).</li><li>Preuzmi i instaliraj najnoviji KuhaNik.apk.</li></ol><p class="hint">Nakon toga aplikacija nove verzije nudi sama.</p><div class="end"><button type="button" class="btn" id="cn">Zatvori</button><a class="btn pri" style="display:inline-flex;align-items:center;text-decoration:none" href="https://github.com/nifurdi/kuhanik/releases/latest" target="_blank" rel="noopener">Preuzmi novu verziju</a></div>'; open(); $('cn').onclick = close };
   const sel = app.querySelector('.cat[aria-pressed=true]'); if (sel && sel.scrollIntoView && st.cat !== 'sve') sel.scrollIntoView({ inline: 'nearest', block: 'nearest' });
@@ -434,12 +444,90 @@ function calc() {
   calcPaint();
 }
 
+/* ---------- temperature mesa ---------- */
+// [naziv, temperatura u °C, nijansa 1–6 (od krvavog do dugo pečenog), ispod sigurnosne preporuke, napomena]
+const TEMPS = [
+  ['Junetina, teletina, janjetina', 'Odresci, ramstek, lungić, roastbeef, janjeći kotleti i but', [
+    ['Krvavo', '50–52', 1, 1, 'Sredina crvena i hladnija'],
+    ['Srednje krvavo', '54–57', 2, 1, 'Ružičasto-crveno, najsočnije'],
+    ['Srednje', '58–62', 3, 1, 'Ružičasto'],
+    ['Srednje do dobro', '63–68', 4, 0, 'Sigurnosni minimum 63 °C i 3 min odmora'],
+    ['Dobro pečeno', '70+', 5, 0, 'Bez ružičastog']]],
+  ['Svinjetina', 'Kotleti, lungić, karé, vrat, plećka, rebarca, šunka', [
+    ['Kotleti, lungić, karé', '63–65', 3, 0, 'Sočno, blago ružičasto; 3 min odmora'],
+    ['Kotleti, bez ružičastog', '68–71', 4, 0, ''],
+    ['Vrat, plećka, but (pečenje)', '70–75', 5, 0, ''],
+    ['Odojak, pečenje s kožicom', '72–75', 5, 0, 'Kožica se zapeče na kraju jačom vatrom'],
+    ['Rebarca, trgana svinjetina', '90–95', 6, 0, 'Dugo i polagano pečenje – meso se odvaja od kosti'],
+    ['Svježa (sirova) šunka', '63', 4, 0, '3 min odmora'],
+    ['Kuhana šunka – podgrijavanje', '60', 4, 0, 'Već kuhana, iz pakiranja']]],
+  ['Mljeveno meso', 'Faširanci, ćevapi, pljeskavice, burgeri, kobasice', [
+    ['Junetina, svinjetina, janjetina, miješano', '71', 5, 0, 'Uvijek potpuno pečeno'],
+    ['Svježe kobasice', '71', 5, 0, ''],
+    ['Mljevena piletina i puretina', '74', 5, 0, '']]],
+  ['Piletina i puretina', 'Sva perad: cijela, prsa, bataci, krilca, nadjev', [
+    ['Prsa', '74', 4, 0, 'Najsočnija kad se izvade točno na 74'],
+    ['Bataci, zabatci, krilca', '74 (80–85)', 5, 0, 'Sigurno na 74, najmekši na 80–85'],
+    ['Cijela piletina ili puretina', '74', 5, 0, 'Mjeri se u najdebljem dijelu zabatka, ne uz kost'],
+    ['Nadjev u peradi', '74', 5, 0, '']]],
+  ['Patka i guska', 'Prsa, bataci, cijela ptica', [
+    ['Pačja prsa, ružičasta', '54–57', 2, 1, 'Kako ih rade kuhari'],
+    ['Pačja prsa, pečena', '74', 5, 0, 'Sigurnosna preporuka za perad'],
+    ['Bataci, confit', '80–85', 6, 0, 'Meso se odvaja od kosti'],
+    ['Cijela patka ili guska', '74 (80–85)', 5, 0, 'Bataci najmekši na 80–85']]],
+  ['Divljač', 'Srnetina, jelen, divlja svinja, zec, fazan', [
+    ['Srnetina, jelen – filet, odresci', '54–60', 2, 1, 'Ružičasto; nemasno meso se lako presuši'],
+    ['Srnetina, jelen – pečenje', '63–68', 4, 0, ''],
+    ['Divlja svinja', '71', 5, 0, 'Uvijek dobro pečeno (trihinela)'],
+    ['Zec, kunić', '71', 5, 0, ''],
+    ['Fazan, prepelica, divlja perad', '74', 5, 0, '']]],
+  ['Riba i plodovi mora', 'Riba, kozice, školjke', [
+    ['Riba – sigurnosna preporuka', '63', 4, 0, 'Meso neprozirno i lako se lista'],
+    ['Bijela riba, sočno (brancin, orada, oslić)', '55–60', 3, 1, ''],
+    ['Losos, ružičast', '50–55', 2, 1, ''],
+    ['Tuna, ružičasta', '45–50', 1, 1, 'Samo vrlo svježa riba'],
+    ['Kozice, škampi', '63', 4, 0, 'Dok ne postanu neprozirni'],
+    ['Dagnje, kamenice, školjke', '–', 4, 0, 'Kuhati dok se ne otvore; neotvorene baciti']]],
+  ['Dugo pečenje', 'Low & slow, za čupanje', [
+    ['Juneća prsa (brisket)', '90–96', 6, 0, ''],
+    ['Junetina za čupanje, obrazi', '90–95', 6, 0, ''],
+    ['Janjeća plećka za čupanje', '88–93', 6, 0, ''],
+    ['Svinjska rebarca, trgana svinjetina', '90–95', 6, 0, '']]],
+  ['Podgrijavanje i složenci', 'Ostaci, lazanje, musaka, punjene paprike', [
+    ['Ostaci jela', '74', 5, 0, 'Ili dok ne proključa'],
+    ['Složenci s mesom ili jajima', '74', 5, 0, '']]]
+];
+const SHADE = ['', '#b3202a', '#d4483f', '#e8857a', '#c8a07e', '#946446', '#5b3a26'];
+const tempSt = { k: -1 };
+function temps() {
+  const show = tempSt.k < 0 ? TEMPS.map((t, i) => i) : [tempSt.k];
+  app.innerHTML = `<div class="view">
+    <button class="btn ghost back" id="bk">← Svi recepti</button>
+    <article class="rc">
+      <span class="kind">Temperature mesa</span>
+      <h2>Unutarnja temperatura pečenog mesa</h2>
+      <p class="sub">Temperatura u °C, mjerena termometrom u najdebljem dijelu mesa.</p>
+      <nav class="cats tcats" aria-label="Vrsta mesa"><button class="chip" data-k="-1" aria-pressed="${tempSt.k < 0}">Sve</button>${TEMPS.map((t, i) => `<button class="chip" data-k="${i}" aria-pressed="${tempSt.k === i}">${esc(t[0])}</button>`).join('')}</nav>
+      ${show.map(i => { const t = TEMPS[i]; return `<section class="tsec"><h3>${esc(t[0])}</h3><p class="hint">${esc(t[1])}</p><ul class="trows">${t[2].map(r => `<li><span class="tbar" style="background:${SHADE[r[2]]}"></span><span class="tl"><b>${esc(r[0])}</b>${r[4] ? `<small>${esc(r[4])}</small>` : ''}${r[3] ? '<small class="tw">ispod preporuke za sigurnost</small>' : ''}</span><span class="tv">${esc(r[1])}${r[1] === '–' ? '' : ' °C'}</span></li>`).join('')}</ul></section>` }).join('')}
+      <section class="tsec"><h3>Kako mjeriti</h3><ul class="tips">
+        <li>Termometar zabodi u najdeblji dio mesa, tako da ne dodiruje kost ni masnoću.</li>
+        <li>Veće pečenje izvadi 3–5 °C prije željene temperature – dok odmara, temperatura još naraste.</li>
+        <li>Odmor: odresci 3–5 minuta, pečenje 10–20 minuta, cijela purica 20–30 minuta (pokriveno folijom).</li>
+        <li>Boja nije pouzdana: pečena junetina i svinjetina mogu ostati ružičaste i kad su dosegle sigurnu temperaturu, a perad može izgledati gotova prije nego što jest.</li>
+        <li>Oznaka „ispod preporuke za sigurnost” znači da je to kuharska praksa za sočnije meso. Za djecu, trudnice, starije i osobe slabijeg imuniteta drži se sigurnosnih temperatura.</li>
+      </ul></section>
+    </article></div>`;
+  $('bk').onclick = () => { history.replaceState(null, '', location.pathname); route() };
+  app.querySelectorAll('.tcats .chip').forEach(b => b.onclick = () => { tempSt.k = +b.dataset.k; temps() });
+  const sc = app.querySelector('.tcats .chip[aria-pressed=true]'); if (sc && tempSt.k >= 0) sc.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
 /* ---------- dijalog i rute ---------- */
 function open() { $('dlg').classList.add('on'); document.body.style.overflow = 'hidden'; setTimeout(() => { const f = $('box').querySelector('input,textarea'); f && f.focus() }, 30) }
 function close() { $('dlg').classList.remove('on'); document.body.style.overflow = '' }
 $('dlg').onclick = e => { if (e.target.id === 'dlg') close() };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') close() });
-function route() { if (location.hash === '#kalkulator') return calc(); const id = location.hash.slice(1), r = R.find(x => x.id === id); if (r) { ui.serves = null; ui.done = new Set(); show(r) } else list() }
+function route() { if (location.hash === '#kalkulator') return calc(); if (location.hash === '#temperature') return temps(); const id = location.hash.slice(1), r = R.find(x => x.id === id); if (r) { ui.serves = null; ui.done = new Set(); show(r) } else list() }
 window.addEventListener('hashchange', route);
 route();
 const REMOTE = document.documentElement.dataset.remote || '';
